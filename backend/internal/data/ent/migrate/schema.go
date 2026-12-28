@@ -149,6 +149,7 @@ var (
 		{Name: "lifetime_warranty", Type: field.TypeBool, Default: false},
 		{Name: "warranty_expires", Type: field.TypeTime, Nullable: true},
 		{Name: "warranty_details", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "notify_warranty_expiration", Type: field.TypeBool, Default: false},
 		{Name: "purchase_date", Type: field.TypeTime, Nullable: true},
 		{Name: "purchase_from", Type: field.TypeString, Nullable: true},
 		{Name: "purchase_price", Type: field.TypeFloat64, Default: 0},
@@ -169,25 +170,25 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "entities_entities_children",
-				Columns:    []*schema.Column{EntitiesColumns[25]},
-				RefColumns: []*schema.Column{EntitiesColumns[0]},
-				OnDelete:   schema.SetNull,
-			},
-			{
-				Symbol:     "entities_entities_location_entities",
 				Columns:    []*schema.Column{EntitiesColumns[26]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "entities_entity_types_entities",
+				Symbol:     "entities_entities_location_entities",
 				Columns:    []*schema.Column{EntitiesColumns[27]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "entities_entity_types_entities",
+				Columns:    []*schema.Column{EntitiesColumns[28]},
 				RefColumns: []*schema.Column{EntityTypesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "entities_groups_entities",
-				Columns:    []*schema.Column{EntitiesColumns[28]},
+				Columns:    []*schema.Column{EntitiesColumns[29]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -312,6 +313,7 @@ var (
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "is_location", Type: field.TypeBool, Default: false},
 		{Name: "icon", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "color", Type: field.TypeString, Nullable: true, Size: 255},
 		{Name: "entity_type_default_template", Type: field.TypeUUID, Nullable: true},
 		{Name: "group_entity_types", Type: field.TypeUUID},
 	}
@@ -323,13 +325,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "entity_types_entity_templates_default_template",
-				Columns:    []*schema.Column{EntityTypesColumns[7]},
+				Columns:    []*schema.Column{EntityTypesColumns[8]},
 				RefColumns: []*schema.Column{EntityTemplatesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "entity_types_groups_entity_types",
-				Columns:    []*schema.Column{EntityTypesColumns[8]},
+				Columns:    []*schema.Column{EntityTypesColumns[9]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -374,6 +376,75 @@ var (
 			},
 		},
 	}
+	// FederatedCredentialsColumns holds the columns for the "federated_credentials" table.
+	FederatedCredentialsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 255},
+		{Name: "issuer", Type: field.TypeString, Size: 2048},
+		{Name: "subject", Type: field.TypeString, Size: 1024},
+		{Name: "audience", Type: field.TypeString, Size: 1024},
+		{Name: "claim_conditions", Type: field.TypeJSON, Nullable: true},
+		{Name: "last_used_at", Type: field.TypeTime, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// FederatedCredentialsTable holds the schema information for the "federated_credentials" table.
+	FederatedCredentialsTable = &schema.Table{
+		Name:       "federated_credentials",
+		Columns:    FederatedCredentialsColumns,
+		PrimaryKey: []*schema.Column{FederatedCredentialsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "federated_credentials_users_federated_credentials",
+				Columns:    []*schema.Column{FederatedCredentialsColumns[9]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "federatedcredential_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{FederatedCredentialsColumns[9]},
+			},
+		},
+	}
+	// FederatedTokensColumns holds the columns for the "federated_tokens" table.
+	FederatedTokensColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "token", Type: field.TypeBytes, Unique: true},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "credential_id", Type: field.TypeUUID},
+	}
+	// FederatedTokensTable holds the schema information for the "federated_tokens" table.
+	FederatedTokensTable = &schema.Table{
+		Name:       "federated_tokens",
+		Columns:    FederatedTokensColumns,
+		PrimaryKey: []*schema.Column{FederatedTokensColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "federated_tokens_federated_credentials_tokens",
+				Columns:    []*schema.Column{FederatedTokensColumns[5]},
+				RefColumns: []*schema.Column{FederatedCredentialsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "federatedtoken_token",
+				Unique:  false,
+				Columns: []*schema.Column{FederatedTokensColumns[3]},
+			},
+			{
+				Name:    "federatedtoken_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{FederatedTokensColumns[4]},
+			},
+		},
+	}
 	// GroupsColumns holds the columns for the "groups" table.
 	GroupsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -409,6 +480,63 @@ var (
 				Columns:    []*schema.Column{GroupInvitationTokensColumns[6]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// LabelTemplatesColumns holds the columns for the "label_templates" table.
+	LabelTemplatesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 255},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "width", Type: field.TypeFloat64, Default: 62},
+		{Name: "height", Type: field.TypeFloat64, Default: 29},
+		{Name: "preset", Type: field.TypeString, Nullable: true, Size: 50},
+		{Name: "is_shared", Type: field.TypeBool, Default: false},
+		{Name: "canvas_data", Type: field.TypeJSON, Nullable: true},
+		{Name: "output_format", Type: field.TypeString, Default: "png"},
+		{Name: "dpi", Type: field.TypeInt, Default: 300},
+		{Name: "sheet_layout", Type: field.TypeJSON, Nullable: true},
+		{Name: "offset_x", Type: field.TypeFloat64, Default: 0},
+		{Name: "offset_y", Type: field.TypeFloat64, Default: 0},
+		{Name: "group_label_templates", Type: field.TypeUUID},
+		{Name: "owner_id", Type: field.TypeUUID},
+	}
+	// LabelTemplatesTable holds the schema information for the "label_templates" table.
+	LabelTemplatesTable = &schema.Table{
+		Name:       "label_templates",
+		Columns:    LabelTemplatesColumns,
+		PrimaryKey: []*schema.Column{LabelTemplatesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "label_templates_groups_label_templates",
+				Columns:    []*schema.Column{LabelTemplatesColumns[15]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "label_templates_users_label_templates",
+				Columns:    []*schema.Column{LabelTemplatesColumns[16]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "labeltemplate_name",
+				Unique:  false,
+				Columns: []*schema.Column{LabelTemplatesColumns[3]},
+			},
+			{
+				Name:    "labeltemplate_is_shared",
+				Unique:  false,
+				Columns: []*schema.Column{LabelTemplatesColumns[8]},
+			},
+			{
+				Name:    "labeltemplate_preset",
+				Unique:  false,
+				Columns: []*schema.Column{LabelTemplatesColumns[7]},
 			},
 		},
 	}
@@ -673,8 +801,11 @@ var (
 		EntityTemplatesTable,
 		EntityTypesTable,
 		ExportsTable,
+		FederatedCredentialsTable,
+		FederatedTokensTable,
 		GroupsTable,
 		GroupInvitationTokensTable,
+		LabelTemplatesTable,
 		MaintenanceEntriesTable,
 		NotifiersTable,
 		PasswordResetTokensTable,
@@ -702,7 +833,11 @@ func init() {
 	EntityTypesTable.ForeignKeys[0].RefTable = EntityTemplatesTable
 	EntityTypesTable.ForeignKeys[1].RefTable = GroupsTable
 	ExportsTable.ForeignKeys[0].RefTable = GroupsTable
+	FederatedCredentialsTable.ForeignKeys[0].RefTable = UsersTable
+	FederatedTokensTable.ForeignKeys[0].RefTable = FederatedCredentialsTable
 	GroupInvitationTokensTable.ForeignKeys[0].RefTable = GroupsTable
+	LabelTemplatesTable.ForeignKeys[0].RefTable = GroupsTable
+	LabelTemplatesTable.ForeignKeys[1].RefTable = UsersTable
 	MaintenanceEntriesTable.ForeignKeys[0].RefTable = EntitiesTable
 	NotifiersTable.ForeignKeys[0].RefTable = GroupsTable
 	NotifiersTable.ForeignKeys[1].RefTable = UsersTable

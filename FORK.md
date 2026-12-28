@@ -1,7 +1,7 @@
 # Eigener Fork von Homebox
 
 Hard Fork von [sysadminsmedia/homebox](https://github.com/sysadminsmedia/homebox),
-abgezweigt bei `v0.27.1`. Lizenz bleibt AGPL-3.0. Betrieb: Repo `homelab`,
+abgezweigt bei `v0.27.1`, seither auf dem Stand `9554e65f`. Lizenz bleibt AGPL-3.0. Betrieb: Repo `homelab`,
 `stacks/homebox` und `stacks/homebox-test`.
 
 ## Branches
@@ -37,5 +37,8 @@ per `git fetch upstream` und `git cherry-pick -x <commit>` übernehmen.
 
 - **2026-12-28:** Hard Fork statt eigener App, weil Homebox das meiste schon kann.
   Workflows des Originals zum Veröffentlichen entfernt, Images nur für amd64.
-- **2026-12-28:** Tests nur mit SQLite, Postgres wird nicht betrieben. Typfehler und
-  Go-Hinweise aus v0.27.1 sind geduldet, neue nicht.
+- **2026-12-28:** Tests nur mit SQLite, Postgres wird nicht betrieben.
+- **2026-12-28:** Stand des Originals vom 2026-12-27 (`9554e65f`, noch kein Release)
+  komplett übernommen, wegen Etiketten-Vorlagen sowie Farben und Symbolen für Typen.
+  Einzeln übernehmen ging nicht sinnvoll, viele spätere Korrekturen hängen daran. Die
+  Datenbank bekommt dabei nur neue Tabellen und Spalten.

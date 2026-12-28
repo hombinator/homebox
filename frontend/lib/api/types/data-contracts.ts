@@ -35,6 +35,25 @@ export enum EntityPathType {
   EntityPathTypeItem = "item",
 }
 
+export enum LabelmakerContentType {
+  /** Can encode any text (URLs, names, etc.) */
+  ContentTypeAny = "any",
+  /** Letters, numbers, limited symbols */
+  ContentTypeAlphanumeric = "alphanumeric",
+  /** Digits only */
+  ContentTypeNumeric = "numeric",
+}
+
+export enum LabelmakerBarcodeFormat {
+  BarcodeQR = "qr",
+  BarcodeCode128 = "code128",
+  BarcodeCode39 = "code39",
+  BarcodeDataMatrix = "datamatrix",
+  BarcodeEAN13 = "ean13",
+  BarcodeEAN8 = "ean8",
+  BarcodeUPCA = "upca",
+}
+
 export enum ExportStatus {
   DefaultStatus = "pending",
   StatusPending = "pending",
@@ -211,6 +230,8 @@ export interface EntEntity {
   name: string;
   /** Notes holds the value of the "notes" field. */
   notes: string;
+  /** NotifyWarrantyExpiration holds the value of the "notify_warranty_expiration" field. */
+  notify_warranty_expiration: boolean;
   /** PurchaseDate holds the value of the "purchase_date" field. */
   purchase_date: Date | string;
   /** PurchaseFrom holds the value of the "purchase_from" field. */
@@ -349,6 +370,8 @@ export interface EntEntityTemplateEdges {
 }
 
 export interface EntEntityType {
+  /** Color holds the value of the "color" field. */
+  color: string;
   /** CreatedAt holds the value of the "created_at" field. */
   created_at: string;
   /** Description holds the value of the "description" field. */
@@ -412,6 +435,64 @@ export interface EntExportEdges {
   group: EntGroup;
 }
 
+export interface EntFederatedCredential {
+  /** Audience holds the value of the "audience" field. */
+  audience: string;
+  /** ClaimConditions holds the value of the "claim_conditions" field. */
+  claim_conditions: Record<string, string>;
+  /** CreatedAt holds the value of the "created_at" field. */
+  created_at: string;
+  /**
+   * Edges holds the relations/edges for other nodes in the graph.
+   * The values are being populated by the FederatedCredentialQuery when eager-loading is set.
+   */
+  edges: EntFederatedCredentialEdges;
+  /** ID of the ent. */
+  id: string;
+  /** Issuer holds the value of the "issuer" field. */
+  issuer: string;
+  /** LastUsedAt holds the value of the "last_used_at" field. */
+  last_used_at: string;
+  /** Name holds the value of the "name" field. */
+  name: string;
+  /** Subject holds the value of the "subject" field. */
+  subject: string;
+  /** UpdatedAt holds the value of the "updated_at" field. */
+  updated_at: string;
+  /** UserID holds the value of the "user_id" field. */
+  user_id: string;
+}
+
+export interface EntFederatedCredentialEdges {
+  /** Tokens holds the value of the tokens edge. */
+  tokens: EntFederatedToken[];
+  /** User holds the value of the user edge. */
+  user: EntUser;
+}
+
+export interface EntFederatedToken {
+  /** CreatedAt holds the value of the "created_at" field. */
+  created_at: string;
+  /** CredentialID holds the value of the "credential_id" field. */
+  credential_id: string;
+  /**
+   * Edges holds the relations/edges for other nodes in the graph.
+   * The values are being populated by the FederatedTokenQuery when eager-loading is set.
+   */
+  edges: EntFederatedTokenEdges;
+  /** ExpiresAt holds the value of the "expires_at" field. */
+  expires_at: string;
+  /** ID of the ent. */
+  id: string;
+  /** UpdatedAt holds the value of the "updated_at" field. */
+  updated_at: string;
+}
+
+export interface EntFederatedTokenEdges {
+  /** Credential holds the value of the credential edge. */
+  credential: EntFederatedCredential;
+}
+
 export interface EntGroup {
   /** CreatedAt holds the value of the "created_at" field. */
   created_at: string;
@@ -441,6 +522,8 @@ export interface EntGroupEdges {
   exports: EntExport[];
   /** InvitationTokens holds the value of the invitation_tokens edge. */
   invitation_tokens: EntGroupInvitationToken[];
+  /** LabelTemplates holds the value of the label_templates edge. */
+  label_templates: EntLabelTemplate[];
   /** Notifiers holds the value of the notifiers edge. */
   notifiers: EntNotifier[];
   /** Tags holds the value of the tags edge. */
@@ -474,6 +557,53 @@ export interface EntGroupInvitationToken {
 export interface EntGroupInvitationTokenEdges {
   /** Group holds the value of the group edge. */
   group: EntGroup;
+}
+
+export interface EntLabelTemplate {
+  /** Fabric.js compatible canvas JSON */
+  canvas_data: Record<string, any>;
+  /** CreatedAt holds the value of the "created_at" field. */
+  created_at: string;
+  /** Description holds the value of the "description" field. */
+  description: string;
+  /** Output DPI for rendering */
+  dpi: number;
+  /**
+   * Edges holds the relations/edges for other nodes in the graph.
+   * The values are being populated by the LabelTemplateQuery when eager-loading is set.
+   */
+  edges: EntLabelTemplateEdges;
+  /** Label height in mm */
+  height: number;
+  /** ID of the ent. */
+  id: string;
+  /** Whether template is shared with group */
+  is_shared: boolean;
+  /** Name holds the value of the "name" field. */
+  name: string;
+  /** Horizontal print offset in mm; positive moves labels right */
+  offset_x: number;
+  /** Vertical print offset in mm; positive moves labels down */
+  offset_y: number;
+  /** Output format: png, pdf */
+  output_format: string;
+  /** User who created this template */
+  owner_id: string;
+  /** Preset size key like 'brother_dk2205' */
+  preset: string;
+  /** Custom sheet layout (page size, grid, margins, gaps in mm); overrides the preset's */
+  sheet_layout: LabelmakerSheetLayout;
+  /** UpdatedAt holds the value of the "updated_at" field. */
+  updated_at: string;
+  /** Label width in mm */
+  width: number;
+}
+
+export interface EntLabelTemplateEdges {
+  /** Group holds the value of the group edge. */
+  group: EntGroup;
+  /** Owner holds the value of the owner edge. */
+  owner: EntUser;
 }
 
 export interface EntMaintenanceEntry {
@@ -666,8 +796,12 @@ export interface EntUserEdges {
   api_keys: EntAPIKey[];
   /** AuthTokens holds the value of the auth_tokens edge. */
   auth_tokens: EntAuthTokens[];
+  /** FederatedCredentials holds the value of the federated_credentials edge. */
+  federated_credentials: EntFederatedCredential[];
   /** Groups holds the value of the groups edge. */
   groups: EntGroup[];
+  /** LabelTemplates holds the value of the label_templates edge. */
+  label_templates: EntLabelTemplate[];
   /** Notifiers holds the value of the notifiers edge. */
   notifiers: EntNotifier[];
   /** PasswordResetTokens holds the value of the password_reset_tokens edge. */
@@ -695,6 +829,86 @@ export interface EntUserGroupEdges {
   group: EntGroup;
   /** User holds the value of the user edge. */
   user: EntUser;
+}
+
+export interface LabelmakerBarcodeFormatInfo {
+  /** What kind of content this format supports */
+  contentType: LabelmakerContentType;
+  description: string;
+  format: LabelmakerBarcodeFormat;
+  is2D: boolean;
+  /** 0 means variable/unlimited */
+  maxLength: number;
+  name: string;
+}
+
+export interface LabelmakerLabelPreset {
+  brand: string;
+  /** Whether this is continuous tape */
+  continuous: boolean;
+  description: string;
+  /** Height in mm */
+  height: number;
+  key: string;
+  name: string;
+  /**
+   * Sheet layout information (for Avery-style sheet labels)
+   * If SheetLayout is set, labels are arranged on a printable sheet
+   */
+  sheetLayout: LabelmakerSheetLayout;
+  /** Whether this supports two-color printing (black/red) */
+  twoColor: boolean;
+  /** Width in mm */
+  width: number;
+}
+
+export interface LabelmakerSheetLayout {
+  /**
+   * Number of labels across
+   * @min 1
+   * @max 50
+   */
+  columns: number;
+  /**
+   * Horizontal gap between labels in mm
+   * @min 0
+   * @max 500
+   */
+  gutterH: number;
+  /**
+   * Vertical gap between labels in mm
+   * @min 0
+   * @max 500
+   */
+  gutterV: number;
+  /**
+   * Left margin in mm
+   * @min 0
+   * @max 500
+   */
+  marginLeft: number;
+  /**
+   * Top margin in mm
+   * @min 0
+   * @max 500
+   */
+  marginTop: number;
+  /**
+   * Sheet height in mm (e.g., 279.4 for Letter, 297 for A4)
+   * @max 1000
+   */
+  pageHeight: number;
+  /**
+   * Sheet width in mm (e.g., 215.9 for Letter, 210 for A4)
+   * @max 1000
+   */
+  pageWidth: number;
+  /**
+   * Number of labels down
+   * @min 1
+   * @max 100
+   */
+  rows: number;
 }
 
 export interface APIKeyCreate {
@@ -727,6 +941,7 @@ export interface APIKeyOut {
 
 export interface BarcodeProduct {
   barcode: string;
+  fields?: EntityFieldData[] | null;
   imageBase64: string;
   imageURL: string;
   item: EntityCreate;
@@ -748,7 +963,8 @@ export interface DuplicateOptions {
 export interface EntityCreate {
   /** @maxLength 1000 */
   description: string;
-  entityTypeId: string;
+  entityTypeId?: string | null;
+  fields?: EntityFieldData[] | null;
   /** Only needed when ParentID is another item and this lives elsewhere (#1688). */
   locationId?: string | null;
   /** @maxLength 255 */
@@ -821,7 +1037,7 @@ export interface EntityOut {
   name: string;
   /** Extras */
   notes: string;
-  /** Edges */
+  notifyWarrantyExpiration: boolean;
   parent?: EntitySummary | null;
   /** Purchase */
   purchaseDate: Date | string;
@@ -870,6 +1086,12 @@ export interface EntitySummary {
   insured: boolean;
   /** Container-specific (populated when querying locations) */
   itemCount: number;
+  /**
+   * Location is set only when this entity has its own location, i.e. it is
+   * stored somewhere other than its parent item. Unlike EntityOut.Location
+   * it is not resolved, which would cost an ancestor walk per row.
+   */
+  location?: EntitySummary | null;
   name: string;
   /** Edges */
   parent?: EntitySummary | null;
@@ -989,18 +1211,20 @@ export interface EntityTemplateUpdate {
 }
 
 export interface EntityTypeCreate {
+  color?: string | null;
   defaultTemplateId: string;
-  icon: string;
+  icon?: string | null;
   isLocation: boolean;
   name: string;
 }
 
 export interface EntityTypeSummary {
+  color?: string | null;
   createdAt: Date | string;
   defaultTemplate: EntityTemplateSummary;
   defaultTemplateId: string;
   description: string;
-  icon: string;
+  icon?: string | null;
   id: string;
   isLocation: boolean;
   name: string;
@@ -1008,8 +1232,9 @@ export interface EntityTypeSummary {
 }
 
 export interface EntityTypeUpdate {
+  color?: string | null;
   defaultTemplateId: string;
-  icon: string;
+  icon?: string | null;
   id: string;
   isLocation: boolean;
   name: string;
@@ -1020,7 +1245,7 @@ export interface EntityUpdate {
   assetId: string;
   /** @maxLength 1000 */
   description: string;
-  entityTypeId: string;
+  entityTypeId?: string | null;
   fields: EntityFieldData[];
   id: string;
   insured: boolean;
@@ -1040,6 +1265,7 @@ export interface EntityUpdate {
   name: string;
   /** Extras */
   notes: string;
+  notifyWarrantyExpiration: boolean;
   parentId?: string | null;
   /** Purchase */
   purchaseDate: Date | string;
@@ -1078,6 +1304,46 @@ export interface ExportOut {
   sizeBytes: number;
   status: string;
   updatedAt: Date | string;
+}
+
+export interface FederatedCredentialCreate {
+  /**
+   * @minLength 1
+   * @maxLength 1024
+   */
+  audience: string;
+  /**
+   * ClaimConditions are extra claims the token must carry, each compared
+   * exactly against its string value, e.g. {"environment": "production"}.
+   */
+  claimConditions: Record<string, string>;
+  /**
+   * @minLength 1
+   * @maxLength 2048
+   */
+  issuer: string;
+  /**
+   * @minLength 1
+   * @maxLength 255
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 1024
+   */
+  subject: string;
+}
+
+export interface FederatedCredentialOut {
+  audience: string;
+  claimConditions: Record<string, string>;
+  createdAt: Date | string;
+  id: string;
+  issuer: string;
+  lastUsedAt?: string | null;
+  name: string;
+  subject: string;
+  userId: string;
 }
 
 export interface Group {
@@ -1125,6 +1391,112 @@ export interface ItemAttachmentUpdate {
   primary: boolean;
   title: string;
   type: string;
+}
+
+export interface LabelTemplateCreate {
+  canvasData: Record<string, any>;
+  /** @maxLength 1000 */
+  description: string;
+  /**
+   * @min 72
+   * @max 1200
+   */
+  dpi: number;
+  /** @max 1000 */
+  height: number;
+  isShared: boolean;
+  /**
+   * @minLength 1
+   * @maxLength 255
+   */
+  name: string;
+  /**
+   * @min -50
+   * @max 50
+   */
+  offsetX: number;
+  /**
+   * @min -50
+   * @max 50
+   */
+  offsetY: number;
+  outputFormat: "png" | "pdf";
+  preset?: string | null;
+  /** SheetLayout overrides the preset's page layout; null follows the preset */
+  sheetLayout?: LabelmakerSheetLayout | null;
+  /** @max 1000 */
+  width: number;
+}
+
+export interface LabelTemplateOut {
+  canvasData: Record<string, any>;
+  createdAt: Date | string;
+  description: string;
+  dpi: number;
+  height: number;
+  id: string;
+  isOwner: boolean;
+  isShared: boolean;
+  name: string;
+  offsetX: number;
+  offsetY: number;
+  outputFormat: string;
+  ownerId: string;
+  preset: string;
+  sheetLayout?: LabelmakerSheetLayout | null;
+  updatedAt: Date | string;
+  width: number;
+}
+
+export interface LabelTemplateSummary {
+  createdAt: Date | string;
+  description: string;
+  height: number;
+  id: string;
+  isOwner: boolean;
+  isShared: boolean;
+  name: string;
+  preset: string;
+  /** SheetLayout is the template's own page layout, null when it follows the preset */
+  sheetLayout?: LabelmakerSheetLayout | null;
+  updatedAt: Date | string;
+  width: number;
+}
+
+export interface LabelTemplateUpdate {
+  canvasData: Record<string, any>;
+  /** @maxLength 1000 */
+  description: string;
+  /**
+   * @min 72
+   * @max 1200
+   */
+  dpi: number;
+  /** @max 1000 */
+  height: number;
+  id: string;
+  isShared: boolean;
+  /**
+   * @minLength 1
+   * @maxLength 255
+   */
+  name: string;
+  /**
+   * @min -50
+   * @max 50
+   */
+  offsetX: number;
+  /**
+   * @min -50
+   * @max 50
+   */
+  offsetY: number;
+  outputFormat: "png" | "pdf";
+  preset?: string | null;
+  /** SheetLayout overrides the preset's page layout; null follows the preset */
+  sheetLayout?: LabelmakerSheetLayout | null;
+  /** @max 1000 */
+  width: number;
 }
 
 export interface MaintenanceEntry {
@@ -1259,12 +1631,12 @@ export interface TagUpdate {
 }
 
 export interface TemplateField {
-  booleanValue: boolean;
+  booleanValue?: boolean | null;
   id: string;
   name: string;
-  numberValue: number;
+  numberValue?: number | null;
   textValue: string;
-  timeValue: string;
+  timeValue?: string | null;
   type: string;
 }
 
@@ -1286,6 +1658,8 @@ export interface TotalsByOrganizer {
 
 export interface TreeItem {
   children: TreeItem[];
+  color?: string | null;
+  icon?: string | null;
   id: string;
   name: string;
   type: string;
@@ -1295,6 +1669,7 @@ export interface UserOut {
   defaultGroupId: string;
   email: string;
   groupIds: string[];
+  hasPassword: boolean;
   id: string;
   isSuperuser: boolean;
   name: string;
@@ -1339,6 +1714,13 @@ export interface UserRegistration {
   token: string;
 }
 
+export interface WorkloadIdentityConfigOut {
+  allowedIssuers: string[];
+  enabled: boolean;
+  /** MaxTokenLifetimeSeconds is the longest an exchanged token can live. */
+  maxTokenLifetimeSeconds: number;
+}
+
 export interface APISummary {
   allowRegistration: boolean;
   build: Build;
@@ -1380,7 +1762,12 @@ export interface EntityTemplateCreateItemRequest {
    * precedence; when empty the repository falls back to the group's default.
    */
   entityTypeId: string;
+  fields?: EntityFieldData[] | null;
   locationId?: string | null;
+  /** @maxLength 255 */
+  manufacturer?: string | null;
+  /** @maxLength 255 */
+  modelNumber?: string | null;
   /**
    * @minLength 1
    * @maxLength 255
@@ -1417,6 +1804,89 @@ export interface GroupInvitationCreate {
   uses: number;
 }
 
+export interface LabelPrintItem {
+  id: string;
+  /** Number of copies for this item */
+  quantity: number;
+}
+
+export interface LabelPrintLocation {
+  id: string;
+  /** Number of copies for this location */
+  quantity: number;
+}
+
+export interface LabelTemplatePrintLocationsRequest {
+  /** Default copies per label */
+  copies: number;
+  /** Simple list (1 copy each) */
+  locationIds: string[];
+  /** Locations with individual quantities */
+  locations: LabelPrintLocation[];
+}
+
+export interface LabelTemplatePrintRequest {
+  /** Default copies per label (used if item.quantity is 0) */
+  copies: number;
+  /** Simple list (1 copy each) - for backward compatibility */
+  itemIds: string[];
+  /** Items with individual quantities */
+  items: LabelPrintItem[];
+}
+
+export interface LabelTemplatePrintResponse {
+  labelCount: number;
+  message: string;
+  success: boolean;
+}
+
+export interface LabelTemplateRenderAssetsRequest {
+  /** @min 1 */
+  endAssetId: number;
+  /** "png" or "pdf", defaults to "pdf" */
+  format: string;
+  /** "Letter" or "A4" for PDF */
+  pageSize: string;
+  /** Draw light borders around labels for cutting */
+  showCutGuides: boolean;
+  /**
+   * Empty slots before the first label, for partly used sheets
+   * @min 0
+   * @max 1000
+   */
+  skipLabels: number;
+  /** @min 1 */
+  startAssetId: number;
+}
+
+export interface LabelTemplateRenderLocationsRequest {
+  /** "png" or "pdf", defaults to "png" */
+  format: string;
+  /** @minItems 1 */
+  locationIds: string[];
+  /** "Letter", "A4", or "Custom" for PDF */
+  pageSize: string;
+  /** Draw light borders around labels for cutting */
+  showCutGuides: boolean;
+  /** Leave this many positions empty on the first sheet */
+  skipLabels: number;
+}
+
+export interface LabelTemplateRenderRequest {
+  /** Optional: canvas data for live preview (overrides saved template) */
+  canvasData: string;
+  /** "png" or "pdf", defaults to "png" */
+  format: string;
+  /** @minItems 1 */
+  itemIds: string[];
+  /** "Letter", "A4", or "Custom" for PDF */
+  pageSize: string;
+  /** Draw light borders around labels for cutting */
+  showCutGuides: boolean;
+  /** Leave this many positions empty on the first sheet */
+  skipLabels: number;
+}
+
 export interface LoginForm {
   /** @example "admin" */
   password: string;
@@ -1425,11 +1895,20 @@ export interface LoginForm {
   username: string;
 }
 
+export interface OIDCLinkStartOut {
+  authUrl: string;
+}
+
+export interface OIDCPasswordConfirm {
+  password: string;
+}
+
 export interface OIDCStatus {
   allowLocal: boolean;
   autoRedirect: boolean;
   buttonText: string;
   enabled: boolean;
+  initialized: boolean;
 }
 
 export interface ResetPasswordRequest {
@@ -1445,6 +1924,13 @@ export interface ResultsRepoExportOut {
 
 export interface TelemetryStatus {
   enabled: boolean;
+}
+
+export interface TokenExchangeResponse {
+  access_token: string;
+  expires_in: number;
+  issued_token_type: string;
+  token_type: string;
 }
 
 export interface TokenResponse {
