@@ -23,6 +23,18 @@ per `git fetch upstream` und `git cherry-pick -x <commit>` übernehmen.
    Laufen die Tests durch, bekommt dasselbe Image die Versionsnummer.
 5. Backup prüfen, Version in `homelab/stacks/homebox` eintragen.
 
+## Entwickeln auf dem Mac
+
+In VS Code den Ordner öffnen, **Cmd+Shift+B**, dann <http://localhost:3000>. Anmeldung:
+`demo@example.com` / `demodemo`. Nötig sind OrbStack, Node und pnpm, aber kein Go.
+
+- Oberfläche (`frontend/`): Änderungen erscheinen sofort.
+- Backend (`backend/`): startet bei jeder Änderung neu, dauert ein paar Sekunden.
+- Daten liegen in `backend/.data`, nur Beispiele. Zurücksetzen mit dem Task
+  *Dev-Daten zurücksetzen*, vorher den Dev-Modus beenden.
+- Ohne VS Code: `docker compose -f compose.dev.yml up --watch` und in `frontend/`
+  `pnpm dev`.
+
 ## Regeln
 
 - Datenbankänderungen vorher ankündigen und begründen. Danach führt nur noch das

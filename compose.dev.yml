@@ -1,0 +1,49 @@
+# Backend fuer den Dev-Modus auf dem Mac (OrbStack), kein Go noetig.
+# Start ueber VS Code (Cmd+Shift+B) oder: docker compose -f compose.dev.yml up --watch
+# Aenderungen an Go-Dateien starten das Backend neu. Daten: backend/.data (nicht in Git).
+name: homebox-dev
+services:
+  backend:
+    image: golang:1.27-alpine
+    working_dir: /src/backend
+    command: go run ./app/api/
+    init: true
+    stop_grace_period: 3s
+    ports:
+      - "127.0.0.1:7745:7745"
+    environment:
+      CGO_ENABLED: "0"
+      # Legt demo@example.com mit Beispieldaten an.
+      HBOX_DEMO: "true"
+      HBOX_LOG_LEVEL: debug
+      HBOX_OPTIONS_ALLOW_REGISTRATION: "true"
+      HBOX_OPTIONS_ALLOW_ANALYTICS: "false"
+      HBOX_AUTH_API_KEY_PEPPER: dev-only-pepper-not-for-production-use-32b+
+      HBOX_DATABASE_SQLITE_PATH: .data/homebox.db?_pragma=busy_timeout=1000&_pragma=journal_mode=WAL&_fk=1&_time_format=sqlite
+      # Etiketten wie in der echten Homebox (24-mm-Band, PT-P700).
+      HBOX_LABEL_MAKER_WIDTH: "425"
+      HBOX_LABEL_MAKER_HEIGHT: "128"
+      HBOX_LABEL_MAKER_PADDING: "8"
+      HBOX_LABEL_MAKER_MARGIN: "8"
+      HBOX_LABEL_MAKER_FONT_SIZE: "28"
+      HBOX_LABEL_MAKER_DYNAMIC_LENGTH: "false"
+    volumes:
+      - .:/src
+      - go-mod:/go/pkg/mod
+      - go-build:/root/.cache/go-build
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:7745/api/v1/status"]
+      interval: 5s
+      timeout: 3s
+      start_period: 5m
+    develop:
+      watch:
+        - action: restart
+          path: ./backend
+          ignore:
+            - .data/
+            - app/api/static/
+
+volumes:
+  go-mod:
+  go-build:
