@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          fetch-depth: 0
 
       - name: Set up Go
         uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c
@@ -34,7 +36,8 @@ jobs:
 
           # Optional: working directory, useful for monorepos
           working-directory: backend
-          args: --timeout=6m
+          # Nur Code beanstanden, der seit dem Abzweig vom Original dazukam.
+          args: --timeout=6m --new-from-rev=v0.27.1
 
       - name: Build API
         run: task go:build

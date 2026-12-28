@@ -37,3 +37,5 @@ per `git fetch upstream` und `git cherry-pick -x <commit>` übernehmen.
 
 - **2026-12-28:** Hard Fork statt eigener App, weil Homebox das meiste schon kann.
   Workflows des Originals zum Veröffentlichen entfernt, Images nur für amd64.
+- **2026-12-28:** Tests nur mit SQLite, Postgres wird nicht betrieben. Typfehler und
+  Go-Hinweise aus v0.27.1 sind geduldet, neue nicht.
