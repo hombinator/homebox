@@ -104,13 +104,15 @@ function connect(onmessage: (m: EventMessage) => void) {
     console.error("websocket error", err);
   };
 
+  // Trailing calls matter: without them the last change of a burst is dropped
+  // and pages keep showing what was there before it.
   const thorttled = new Map<ServerEvent, (m: EventMessage) => void>();
 
-  thorttled.set(ServerEvent.EntityMutation, useThrottleFn(onmessage, 1000));
-  thorttled.set(ServerEvent.TagMutation, useThrottleFn(onmessage, 1000));
-  thorttled.set(ServerEvent.UserMutation, useThrottleFn(onmessage, 1000));
-  thorttled.set(ServerEvent.ExportMutation, useThrottleFn(onmessage, 500));
-  thorttled.set(ServerEvent.ImportMutation, useThrottleFn(onmessage, 500));
+  thorttled.set(ServerEvent.EntityMutation, useThrottleFn(onmessage, 1000, true));
+  thorttled.set(ServerEvent.TagMutation, useThrottleFn(onmessage, 1000, true));
+  thorttled.set(ServerEvent.UserMutation, useThrottleFn(onmessage, 1000, true));
+  thorttled.set(ServerEvent.ExportMutation, useThrottleFn(onmessage, 500, true));
+  thorttled.set(ServerEvent.ImportMutation, useThrottleFn(onmessage, 500, true));
 
   ws.onmessage = msg => {
     const pm = JSON.parse(msg.data);

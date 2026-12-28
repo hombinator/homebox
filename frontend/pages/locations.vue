@@ -3,10 +3,13 @@
   import { useShowItems, useTreeState } from "~~/components/Location/Tree/tree-state";
   import MdiCollapseAllOutline from "~icons/mdi/collapse-all-outline";
   import MdiExpandAllOutline from "~icons/mdi/expand-all-outline";
+  import MdiPlus from "~icons/mdi/plus";
   import MdiPackageVariant from "~icons/mdi/package-variant";
 
   import { Button, ButtonGroup } from "@/components/ui/button";
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+  import { useDialog } from "@/components/ui/dialog-provider";
+  import { DialogID } from "@/components/ui/dialog-provider/utils";
   import type { TreeItem } from "~/lib/api/types/data-contracts";
   import BaseContainer from "@/components/Base/Container.vue";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
@@ -16,6 +19,7 @@
   import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
 
   const { t } = useI18n();
+  const { openDialog } = useDialog();
 
   // TODO: eventually move to https://reka-ui.com/docs/components/tree#draggable-sortable-tree
 
@@ -113,9 +117,12 @@
 
 <template>
   <BaseContainer>
-    <div class="mb-2 flex justify-between">
-      <BaseSectionHeader as="h1"> {{ $t("menu.locations") }} </BaseSectionHeader>
-      <div>
+    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <BaseSectionHeader as="h1" class="pb-0"> {{ $t("menu.locations") }} </BaseSectionHeader>
+      <div class="flex items-center gap-2">
+        <Button @click="openDialog(DialogID.CreateEntity, { params: { baseType: 'location' } })">
+          <MdiPlus /> {{ $t("locations.new_location") }}
+        </Button>
         <TooltipProvider :delay-duration="0">
           <ButtonGroup>
             <Tooltip>

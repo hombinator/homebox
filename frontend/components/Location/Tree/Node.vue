@@ -7,6 +7,8 @@
   import LocationTreeNode from "./Node.vue";
   import { getIconComponent } from "~/lib/icons";
   import { getContrastTextColor } from "~/lib/utils";
+  import { countItems } from "~~/lib/locations/tree";
+  import LocationActionsMenu from "~/components/Location/ActionsMenu.vue";
 
   type Props = {
     treeId: string;
@@ -38,6 +40,8 @@
   const sortedChildren = computed(() => {
     return [...filteredChildren.value].sort((a, b) => collator.compare(a.name, b.name));
   });
+
+  const itemCount = computed(() => (props.item.type === "location" ? countItems(props.item) : 0));
 
   const hasChildren = computed(() => filteredChildren.value.length > 0);
 
@@ -91,7 +95,17 @@
         <component :is="getIconComponent(item.icon, MdiMapMarker)" v-if="item.type === 'location'" class="size-3" />
         <component :is="getIconComponent(item.icon, MdiPackageVariant)" v-else class="size-3" />
       </div>
-      <NuxtLink class="text-lg hover:underline" :to="link" @click.stop>{{ item.name }} </NuxtLink>
+      <NuxtLink class="min-w-0 hover:underline" :to="link" @click.stop>{{ item.name }}</NuxtLink>
+      <template v-if="item.type === 'location'">
+        <span
+          v-if="itemCount > 0"
+          class="shrink-0 text-sm opacity-70"
+          :title="$t('locations.total_items', { count: itemCount })"
+        >
+          {{ itemCount }}
+        </span>
+        <LocationActionsMenu class="ml-auto" :location="item" @click.stop />
+      </template>
     </div>
     <div v-if="openRef" class="ml-4">
       <LocationTreeNode

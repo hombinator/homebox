@@ -604,7 +604,28 @@
             }
         },
         "location": {
+            "actions": {
+                "duplicated": "{name} erstellt",
+                "failed_duplicate": "Duplizieren fehlgeschlagen",
+                "move": "Verschieben",
+                "open": "Aktionen für {name}"
+            },
             "create_item": "Artikel erstellen",
+            "delete_dialog": {
+                "changed": "Der Inhalt hat sich geändert. Bitte nochmals prüfen.",
+                "checking": "Inhalt wird geprüft…",
+                "confirm_move": "Inhalt verschieben und löschen",
+                "contents": "Artikel darin: {items}, Lagerorte darin: {locations}. Was soll damit geschehen?",
+                "delete_contents": "Alles darin ebenfalls löschen",
+                "empty": "Der Lagerort ist leer. Das lässt sich nicht rückgängig machen.",
+                "move_contents": "Inhalt an einen anderen Lagerort verschieben",
+                "title": "{name} löschen?"
+            },
+            "move_dialog": {
+                "description": "Der Inhalt kommt mit.",
+                "moved": "{name} nach {target} verschoben",
+                "title": "{name} verschieben"
+            },
             "selector": {
                 "clear": "Lagerortauswahl aufheben",
                 "no_location_found": "Kein Lagerort gefunden",
@@ -1023,9 +1044,15 @@
     "locations": {
         "child_locations": "Unter-Lagerorte",
         "collapse_tree": "Baum einklappen",
+        "create_container": "{type} erstellen",
+        "empty_container": "Leer",
         "expand_tree": "Baum ausklappen",
+        "filter_containers": "Nach Name, Lagerort oder Inhalt filtern",
         "hide_items": "Einträge ausblenden",
         "location_items_delete_confirm": "Möchten Sie diesen Lagerort und alle darin enthaltenen Artikel wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+        "loose_items": "Lose Artikel",
+        "new_location": "Neuer Lagerort",
+        "no_containers": "Nichts gefunden",
         "no_results": "Keine Lagerorte gefunden",
         "show_items": "Einträge einblenden",
         "toast": {
@@ -1035,6 +1062,7 @@
             "location_deleted": "Lagerort gelöscht",
             "location_updated": "Lagerort aktualisiert"
         },
+        "total_items": "Artikel insgesamt: {count}",
         "update_location": "Lagerort aktualisieren"
     },
     "maintenance": {
@@ -1078,12 +1106,17 @@
         "create_item": "Artikel / Asset",
         "create_location": "Lagerort",
         "create_tag": "Tag",
+        "group_administration": "Verwaltung",
+        "group_inventory": "Inventar",
+        "group_organization": "Ordnung",
         "home": "Home",
+        "label_templates": "Etikettenvorlagen",
         "locations": "Lagerorte",
         "maintenance": "Wartung",
         "profile": "Profil",
         "scanner": "Der Scanner",
         "search": "Suche",
+        "settings": "Einstellungen",
         "templates": "Vorlagen"
     },
     "pages": {

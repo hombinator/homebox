@@ -700,7 +700,28 @@
             }
         },
         "location": {
+            "actions": {
+                "duplicated": "Created {name}",
+                "failed_duplicate": "Failed to duplicate",
+                "move": "Move",
+                "open": "Actions for {name}"
+            },
             "create_item": "Create Item",
+            "delete_dialog": {
+                "changed": "The contents have changed. Please check again.",
+                "checking": "Checking the contents…",
+                "confirm_move": "Move contents and delete",
+                "contents": "Items inside: {items}, locations inside: {locations}. What should happen to them?",
+                "delete_contents": "Delete everything inside as well",
+                "empty": "It is empty. This action cannot be undone.",
+                "move_contents": "Move the contents to another location",
+                "title": "Delete {name}?"
+            },
+            "move_dialog": {
+                "description": "Everything inside moves along.",
+                "moved": "Moved {name} to {target}",
+                "title": "Move {name}"
+            },
             "selector": {
                 "clear": "Clear Location Selection",
                 "no_location_found": "No location found",
@@ -1135,9 +1156,15 @@
     "locations": {
         "child_locations": "Child Locations",
         "collapse_tree": "Collapse Tree",
+        "create_container": "Create {type}",
+        "empty_container": "Empty",
         "expand_tree": "Expand Tree",
+        "filter_containers": "Filter by name, location or contents",
         "hide_items": "Hide Items",
         "location_items_delete_confirm": "Are you sure you want to delete this location and all of its items? This action cannot be undone.",
+        "loose_items": "Loose Items",
+        "new_location": "New Location",
+        "no_containers": "Nothing found",
         "no_results": "No Locations Found",
         "print_label_template": "Print Label",
         "quick_print": "Quick Print",
@@ -1151,6 +1178,7 @@
             "location_deleted": "Location deleted",
             "location_updated": "Location updated"
         },
+        "total_items": "Items in total: {count}",
         "update_location": "Update Location"
     },
     "maintenance": {
@@ -1194,6 +1222,9 @@
         "create_item": "Item / Asset",
         "create_location": "Location",
         "create_tag": "Tag",
+        "group_administration": "Administration",
+        "group_inventory": "Inventory",
+        "group_organization": "Organization",
         "home": "Home",
         "label_templates": "Label Templates",
         "locations": "Locations",
@@ -1201,6 +1232,7 @@
         "profile": "Profile",
         "scanner": "Scanner",
         "search": "Search",
+        "settings": "Settings",
         "templates": "Templates"
     },
     "pages": {

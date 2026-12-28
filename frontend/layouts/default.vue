@@ -18,6 +18,8 @@
     <ModalConfirm />
     <OutdatedModal v-if="status" :status="status" />
     <EntityCreateModal />
+    <LocationMoveDialog />
+    <LocationDeleteDialog />
     <WipeInventoryDialog />
     <TagCreateModal />
     <LabelTemplatePrintDialog />
@@ -100,43 +102,44 @@
           </SidebarHeader>
 
           <SidebarContent class="flex-none overflow-visible">
-            <SidebarGroup>
+            <SidebarGroup v-for="(group, i) in navGroups" :key="i" class="py-1">
+              <SidebarGroupLabel v-if="group.label">{{ group.label }}</SidebarGroupLabel>
               <SidebarMenu>
-                <template v-for="n in nav" :key="n.id">
+                <template v-for="n in group.items" :key="n.id">
                   <SidebarMenuItem v-if="!n.collapsible" :key="n.id">
                     <SidebarMenuLink
                       :href="n.to"
                       :class="{
-                        'bg-accent text-accent-foreground': n.active?.value,
+                        'bg-accent text-accent-foreground': n.active,
                         'text-nowrap': typeof locale === 'string' && locale.startsWith('zh-'),
                       }"
-                      :tooltip="n.name.value"
+                      :tooltip="n.name"
                     >
                       <component :is="n.icon" />
-                      <span>{{ n.name.value }}</span>
+                      <span>{{ n.name }}</span>
                     </SidebarMenuLink>
                   </SidebarMenuItem>
 
-                  <Collapsible v-else as-child default-open class="group/collapsible">
+                  <Collapsible v-else as-child :default-open="n.active" class="group/collapsible">
                     <SidebarMenuItem>
                       <div data-sidebar="menu-item" class="group/menu-item relative flex gap-1">
                         <SidebarMenuLink
                           :href="n.to"
                           :class="{
-                            'bg-accent text-accent-foreground': n.active?.value,
+                            'bg-accent text-accent-foreground': n.active,
                             'text-nowrap': typeof locale === 'string' && locale.startsWith('zh-'),
                           }"
-                          :tooltip="n.name.value"
+                          :tooltip="n.name"
                         >
                           <component :is="n.icon" />
-                          <span>{{ n.name.value }}</span>
+                          <span>{{ n.name }}</span>
                         </SidebarMenuLink>
                         <!-- Icon-only sidebar: no room for the toggle, and the sub-menu is
                              already hidden there, so it would have no effect. -->
                         <CollapsibleTrigger as-child>
                           <SidebarMenuButton
                             class="flex size-11 shrink-0 items-center justify-center group-data-[collapsible=icon]:hidden md:size-9"
-                            :aria-label="$t('components.app.sidebar.toggle_section', { name: n.name.value })"
+                            :aria-label="$t('components.app.sidebar.toggle_section', { name: n.name })"
                           >
                             <MdiChevronRight
                               class="transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
@@ -151,13 +154,13 @@
                             <SidebarMenuLink
                               :href="c.to"
                               :class="{
-                                'bg-accent text-accent-foreground': c.active?.value,
+                                'bg-accent text-accent-foreground': c.active,
                                 'text-nowrap': typeof locale === 'string' && locale.startsWith('zh-'),
                                 'h-10 md:h-8': true,
                               }"
-                              :tooltip="c.name.value"
+                              :tooltip="c.name"
                             >
-                              <span>{{ c.name.value }}</span>
+                              <span>{{ c.name }}</span>
                             </SidebarMenuLink>
                           </SidebarMenuSubItem>
                         </SidebarMenuSub>
@@ -167,7 +170,7 @@
                 </template>
 
                 <!-- makes scanner accessible easily if using legacy header -->
-                <SidebarMenuItem v-if="preferences.displayLegacyHeader">
+                <SidebarMenuItem v-if="i === 0 && preferences.displayLegacyHeader">
                   <SidebarMenuButton
                     :class="{
                       'text-nowrap': typeof locale === 'string' && locale.startsWith('zh-'),
@@ -280,11 +283,13 @@
   import { useEntityTypeStore } from "~~/stores/entityTypes";
 
   import MdiHome from "~icons/mdi/home";
-  import MdiFileTree from "~icons/mdi/file-tree";
+  import MdiMapMarker from "~icons/mdi/map-marker";
+  import MdiPackageVariant from "~icons/mdi/package-variant";
+  import MdiPrinter from "~icons/mdi/printer";
+  import MdiTag from "~icons/mdi/tag";
   import MdiTagMultiple from "~icons/mdi/tag-multiple";
   import MdiMagnify from "~icons/mdi/magnify";
   import MdiQrcodeScan from "~icons/mdi/qrcode-scan";
-  import MdiAccount from "~icons/mdi/account";
   import MdiCog from "~icons/mdi/cog";
   import MdiWrench from "~icons/mdi/wrench";
   import MdiPlus from "~icons/mdi/plus";
@@ -319,6 +324,9 @@
   import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
   import { Shortcut } from "~/components/ui/shortcut";
   import { useDialog } from "~/components/ui/dialog-provider";
+  import { getIconComponent } from "~/lib/icons";
+  import LocationMoveDialog from "~/components/Location/MoveDialog.vue";
+  import LocationDeleteDialog from "~/components/Location/DeleteDialog.vue";
   import { Input } from "~/components/ui/input";
   import { Button } from "~/components/ui/button";
   import { DialogID, type NoParamDialogIDs } from "~/components/ui/dialog-provider/utils";
@@ -414,143 +422,77 @@
   const route = useRoute();
   const router = useRouter();
 
-  const nav: {
-    icon: Component;
-    active: ComputedRef<boolean>;
-    id: number;
-    name: ComputedRef<string>;
-    to: string;
-    collapsible?: {
-      active: ComputedRef<boolean>;
-      id: number;
-      name: ComputedRef<string>;
-      to: string;
-    }[];
-  }[] = [
-    {
-      icon: MdiHome,
-      active: computed(() => route.path === "/home"),
-      id: 0,
-      name: computed(() => t("menu.home")),
-      to: "/home",
-    },
-    {
-      icon: MdiFileTree,
-      id: 1,
-      active: computed(() => route.path === "/locations"),
-      name: computed(() => t("menu.locations")),
-      to: "/locations",
-    },
-    {
-      icon: MdiTagMultiple,
-      id: 2,
-      active: computed(() => route.path === "/tags"),
-      name: computed(() => t("global.tags")),
-      to: "/tags",
-    },
-    {
-      icon: MdiMagnify,
-      id: 3,
-      active: computed(() => route.path === "/search"),
-      name: computed(() => t("menu.search")),
-      to: "/search",
-    },
-    {
-      icon: MdiFileDocumentMultiple,
-      id: 4,
-      active: computed(() => route.path === "/templates"),
-      name: computed(() => t("menu.templates")),
-      to: "/templates",
-    },
-    {
-      icon: MdiWrench,
-      id: 5,
-      active: computed(() => route.path === "/maintenance"),
-      name: computed(() => t("menu.maintenance")),
-      to: "/maintenance",
-    },
-    {
-      icon: MdiAccount,
-      id: 6,
-      active: computed(() => route.path === "/profile" || route.path.startsWith("/label-templates")),
-      name: computed(() => t("menu.profile")),
-      to: "/profile",
-      // Label templates are personal unless shared, so they live under the profile
-      collapsible: [
-        {
-          id: 51,
-          active: computed(() => route.path === "/profile"),
-          name: computed(() => t("profile.user_profile")),
-          to: "/profile",
-        },
-        {
-          id: 52,
-          active: computed(() => route.path.startsWith("/label-templates")),
-          name: computed(() => t("menu.label_templates")),
-          to: "/label-templates",
-        },
-      ],
-    },
-    {
-      icon: MdiCog,
-      id: 7,
-      active: computed(() => route.path.includes("/collection")),
-      name: computed(() => t("menu.collection")),
-      to: "/collection/members",
-      collapsible: [
-        {
-          id: 61,
-          active: computed(() => route.path === "/collection/members"),
-          name: computed(() => t("collection.tabs.members")),
-          to: "/collection/members",
-        },
-        {
-          id: 62,
-          active: computed(() => route.path === "/collection/invites"),
-          name: computed(() => t("collection.tabs.invites")),
-          to: "/collection/invites",
-        },
-        {
-          id: 63,
-          active: computed(() => route.path === "/collection/notifiers"),
-          name: computed(() => t("collection.tabs.notifiers")),
-          to: "/collection/notifiers",
-        },
-        {
-          id: 64,
-          active: computed(() => route.path === "/collection/settings"),
-          name: computed(() => t("collection.tabs.settings")),
-          to: "/collection/settings",
-        },
-        {
-          id: 65,
-          active: computed(() => route.path === "/collection/entity-types"),
-          name: computed(() => t("collection.tabs.entity_types")),
-          to: "/collection/entity-types",
-        },
-        {
-          id: 66,
-          active: computed(() => route.path === "/collection/tools"),
-          name: computed(() => t("collection.tabs.tools")),
-          to: "/collection/tools",
-        },
-      ],
-    },
-  ];
+  type NavLink = { name: string; to: string; active: boolean };
+  type NavItem = NavLink & { id: string; icon: Component; collapsible?: (NavLink & { id: string })[] };
 
-  const quickMenuActions = reactive([
+  function navItem(id: string, icon: Component, name: string, to: string): NavItem {
+    return { id, icon, name, to, active: route.path === to };
+  }
+
+  const settingsLinks = computed(() =>
+    [
+      { id: "profile", name: t("profile.user_profile"), to: "/profile" },
+      { id: "collection", name: t("menu.collection"), to: "/collection/settings" },
+      { id: "entity-types", name: t("collection.tabs.entity_types"), to: "/collection/entity-types" },
+      { id: "members", name: t("collection.tabs.members"), to: "/collection/members" },
+      { id: "invites", name: t("collection.tabs.invites"), to: "/collection/invites" },
+      { id: "notifiers", name: t("collection.tabs.notifiers"), to: "/collection/notifiers" },
+      { id: "tools", name: t("collection.tabs.tools"), to: "/collection/tools" },
+    ].map(link => ({ ...link, active: route.path === link.to }))
+  );
+
+  const navGroups = computed<{ label?: string; items: NavItem[] }[]>(() => [
+    { items: [navItem("home", MdiHome, t("menu.home"), "/home")] },
+    {
+      label: t("menu.group_inventory"),
+      items: [
+        navItem("items", MdiTag, t("global.items"), "/search"),
+        // One entry per location type of your own, such as boxes.
+        ...entityTypeStore.containerTypes.map(type =>
+          navItem(type.id, getIconComponent(type.icon, MdiPackageVariant), type.name, `/containers/${type.id}`)
+        ),
+        navItem("locations", MdiMapMarker, t("menu.locations"), "/locations"),
+      ],
+    },
+    {
+      label: t("menu.group_organization"),
+      items: [
+        navItem("tags", MdiTagMultiple, t("global.tags"), "/tags"),
+        navItem("maintenance", MdiWrench, t("menu.maintenance"), "/maintenance"),
+      ],
+    },
+    {
+      label: t("menu.group_administration"),
+      items: [
+        navItem("templates", MdiFileDocumentMultiple, t("menu.templates"), "/templates"),
+        {
+          ...navItem("label-templates", MdiPrinter, t("menu.label_templates"), "/label-templates"),
+          active: route.path.startsWith("/label-templates"),
+        },
+        {
+          ...navItem("settings", MdiCog, t("menu.settings"), "/profile"),
+          active: settingsLinks.value.some(link => link.active),
+          collapsible: settingsLinks.value,
+        },
+      ],
+    },
+  ]);
+
+  const quickMenuActions = computed(() => [
     ...dropdown.map(v => ({
-      text: computed(() => v.name.value),
+      text: v.name.value,
       dialogId: v.dialogId,
       shortcut: v.shortcut.split("+")[1] as string,
       id: v.id,
       type: "create" as const,
     })),
-    ...nav.map(v => ({
-      text: computed(() => v.name.value),
-      href: v.to,
-      type: "navigate" as const,
-    })),
+    ...navGroups.value
+      .flatMap(group => group.items.flatMap(item => item.collapsible ?? [item]))
+      .map(link => ({
+        text: link.name,
+        href: link.to,
+        type: "navigate" as const,
+      })),
   ]);
 
   const tagStore = useTagStore();

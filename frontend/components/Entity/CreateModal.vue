@@ -666,7 +666,7 @@
       if (dialog !== dialogGeneration) return;
 
       if (params.baseType === "item") {
-        selectedEntityType.value = entityTypes.value.find(t => !t.isLocation) || null;
+        selectedEntityType.value = entityTypeStore.defaultItemType;
 
         subItemCreate.value = params.subItem;
 
@@ -721,7 +721,9 @@
           if (dialog !== dialogGeneration || restoreRequest !== templateRequestGeneration) return;
         }
       } else {
-        selectedEntityType.value = entityTypes.value.find(t => t.isLocation) || null;
+        selectedEntityType.value =
+          entityTypes.value.find(t => t.isLocation && t.id === params.entityTypeId) ||
+          entityTypeStore.defaultLocationType;
       }
 
       const locId = locationId.value ? locationId.value : parentItemLocationId;

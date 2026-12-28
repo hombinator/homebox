@@ -1,18 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-
-const EMAIL = "demo@example.com";
-const PASSWORD = process.env.E2E_PASSWORD || "demodemo";
-
-async function login(page: Page) {
-  await page.goto("/home");
-  await expect(page).toHaveURL("/");
-  await page.fill("input[type='text']", EMAIL);
-  await page.fill("input[type='password']", PASSWORD);
-  await page.click("button[type='submit']");
-  await expect(page).toHaveURL("/home");
-  await expect(page.getByRole("heading", { name: "Storage Locations" })).toBeVisible();
-}
+import { login } from "./support/login";
 
 const sidebar = (page: Page) => page.locator("[data-state][data-collapsible]").first();
 const trigger = (page: Page) => page.locator("[data-sidebar='trigger']").first();
