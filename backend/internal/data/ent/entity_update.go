@@ -199,6 +199,83 @@ func (_u *EntityUpdate) SetNillableSyncChildEntityLocations(v *bool) *EntityUpda
 	return _u
 }
 
+// SetStockMode sets the "stock_mode" field.
+func (_u *EntityUpdate) SetStockMode(v entity.StockMode) *EntityUpdate {
+	_u.mutation.SetStockMode(v)
+	return _u
+}
+
+// SetNillableStockMode sets the "stock_mode" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableStockMode(v *entity.StockMode) *EntityUpdate {
+	if v != nil {
+		_u.SetStockMode(*v)
+	}
+	return _u
+}
+
+// SetStockLevel sets the "stock_level" field.
+func (_u *EntityUpdate) SetStockLevel(v int) *EntityUpdate {
+	_u.mutation.ResetStockLevel()
+	_u.mutation.SetStockLevel(v)
+	return _u
+}
+
+// SetNillableStockLevel sets the "stock_level" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableStockLevel(v *int) *EntityUpdate {
+	if v != nil {
+		_u.SetStockLevel(*v)
+	}
+	return _u
+}
+
+// AddStockLevel adds value to the "stock_level" field.
+func (_u *EntityUpdate) AddStockLevel(v int) *EntityUpdate {
+	_u.mutation.AddStockLevel(v)
+	return _u
+}
+
+// SetStockMin sets the "stock_min" field.
+func (_u *EntityUpdate) SetStockMin(v float64) *EntityUpdate {
+	_u.mutation.ResetStockMin()
+	_u.mutation.SetStockMin(v)
+	return _u
+}
+
+// SetNillableStockMin sets the "stock_min" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableStockMin(v *float64) *EntityUpdate {
+	if v != nil {
+		_u.SetStockMin(*v)
+	}
+	return _u
+}
+
+// AddStockMin adds value to the "stock_min" field.
+func (_u *EntityUpdate) AddStockMin(v float64) *EntityUpdate {
+	_u.mutation.AddStockMin(v)
+	return _u
+}
+
+// SetStockTarget sets the "stock_target" field.
+func (_u *EntityUpdate) SetStockTarget(v float64) *EntityUpdate {
+	_u.mutation.ResetStockTarget()
+	_u.mutation.SetStockTarget(v)
+	return _u
+}
+
+// SetNillableStockTarget sets the "stock_target" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableStockTarget(v *float64) *EntityUpdate {
+	if v != nil {
+		_u.SetStockTarget(*v)
+	}
+	return _u
+}
+
+// AddStockTarget adds value to the "stock_target" field.
+func (_u *EntityUpdate) AddStockTarget(v float64) *EntityUpdate {
+	_u.mutation.AddStockTarget(v)
+	return _u
+}
+
 // SetSerialNumber sets the "serial_number" field.
 func (_u *EntityUpdate) SetSerialNumber(v string) *EntityUpdate {
 	_u.mutation.SetSerialNumber(v)
@@ -832,6 +909,16 @@ func (_u *EntityUpdate) check() error {
 			return &ValidationError{Name: "notes", err: fmt.Errorf(`ent: validator failed for field "Entity.notes": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.StockMode(); ok {
+		if err := entity.StockModeValidator(v); err != nil {
+			return &ValidationError{Name: "stock_mode", err: fmt.Errorf(`ent: validator failed for field "Entity.stock_mode": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.StockLevel(); ok {
+		if err := entity.StockLevelValidator(v); err != nil {
+			return &ValidationError{Name: "stock_level", err: fmt.Errorf(`ent: validator failed for field "Entity.stock_level": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.SerialNumber(); ok {
 		if err := entity.SerialNumberValidator(v); err != nil {
 			return &ValidationError{Name: "serial_number", err: fmt.Errorf(`ent: validator failed for field "Entity.serial_number": %w`, err)}
@@ -922,6 +1009,27 @@ func (_u *EntityUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.SyncChildEntityLocations(); ok {
 		_spec.SetField(entity.FieldSyncChildEntityLocations, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.StockMode(); ok {
+		_spec.SetField(entity.FieldStockMode, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.StockLevel(); ok {
+		_spec.SetField(entity.FieldStockLevel, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedStockLevel(); ok {
+		_spec.AddField(entity.FieldStockLevel, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.StockMin(); ok {
+		_spec.SetField(entity.FieldStockMin, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedStockMin(); ok {
+		_spec.AddField(entity.FieldStockMin, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.StockTarget(); ok {
+		_spec.SetField(entity.FieldStockTarget, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedStockTarget(); ok {
+		_spec.AddField(entity.FieldStockTarget, field.TypeFloat64, value)
 	}
 	if value, ok := _u.mutation.SerialNumber(); ok {
 		_spec.SetField(entity.FieldSerialNumber, field.TypeString, value)
@@ -1571,6 +1679,83 @@ func (_u *EntityUpdateOne) SetNillableSyncChildEntityLocations(v *bool) *EntityU
 	return _u
 }
 
+// SetStockMode sets the "stock_mode" field.
+func (_u *EntityUpdateOne) SetStockMode(v entity.StockMode) *EntityUpdateOne {
+	_u.mutation.SetStockMode(v)
+	return _u
+}
+
+// SetNillableStockMode sets the "stock_mode" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableStockMode(v *entity.StockMode) *EntityUpdateOne {
+	if v != nil {
+		_u.SetStockMode(*v)
+	}
+	return _u
+}
+
+// SetStockLevel sets the "stock_level" field.
+func (_u *EntityUpdateOne) SetStockLevel(v int) *EntityUpdateOne {
+	_u.mutation.ResetStockLevel()
+	_u.mutation.SetStockLevel(v)
+	return _u
+}
+
+// SetNillableStockLevel sets the "stock_level" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableStockLevel(v *int) *EntityUpdateOne {
+	if v != nil {
+		_u.SetStockLevel(*v)
+	}
+	return _u
+}
+
+// AddStockLevel adds value to the "stock_level" field.
+func (_u *EntityUpdateOne) AddStockLevel(v int) *EntityUpdateOne {
+	_u.mutation.AddStockLevel(v)
+	return _u
+}
+
+// SetStockMin sets the "stock_min" field.
+func (_u *EntityUpdateOne) SetStockMin(v float64) *EntityUpdateOne {
+	_u.mutation.ResetStockMin()
+	_u.mutation.SetStockMin(v)
+	return _u
+}
+
+// SetNillableStockMin sets the "stock_min" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableStockMin(v *float64) *EntityUpdateOne {
+	if v != nil {
+		_u.SetStockMin(*v)
+	}
+	return _u
+}
+
+// AddStockMin adds value to the "stock_min" field.
+func (_u *EntityUpdateOne) AddStockMin(v float64) *EntityUpdateOne {
+	_u.mutation.AddStockMin(v)
+	return _u
+}
+
+// SetStockTarget sets the "stock_target" field.
+func (_u *EntityUpdateOne) SetStockTarget(v float64) *EntityUpdateOne {
+	_u.mutation.ResetStockTarget()
+	_u.mutation.SetStockTarget(v)
+	return _u
+}
+
+// SetNillableStockTarget sets the "stock_target" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableStockTarget(v *float64) *EntityUpdateOne {
+	if v != nil {
+		_u.SetStockTarget(*v)
+	}
+	return _u
+}
+
+// AddStockTarget adds value to the "stock_target" field.
+func (_u *EntityUpdateOne) AddStockTarget(v float64) *EntityUpdateOne {
+	_u.mutation.AddStockTarget(v)
+	return _u
+}
+
 // SetSerialNumber sets the "serial_number" field.
 func (_u *EntityUpdateOne) SetSerialNumber(v string) *EntityUpdateOne {
 	_u.mutation.SetSerialNumber(v)
@@ -2217,6 +2402,16 @@ func (_u *EntityUpdateOne) check() error {
 			return &ValidationError{Name: "notes", err: fmt.Errorf(`ent: validator failed for field "Entity.notes": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.StockMode(); ok {
+		if err := entity.StockModeValidator(v); err != nil {
+			return &ValidationError{Name: "stock_mode", err: fmt.Errorf(`ent: validator failed for field "Entity.stock_mode": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.StockLevel(); ok {
+		if err := entity.StockLevelValidator(v); err != nil {
+			return &ValidationError{Name: "stock_level", err: fmt.Errorf(`ent: validator failed for field "Entity.stock_level": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.SerialNumber(); ok {
 		if err := entity.SerialNumberValidator(v); err != nil {
 			return &ValidationError{Name: "serial_number", err: fmt.Errorf(`ent: validator failed for field "Entity.serial_number": %w`, err)}
@@ -2324,6 +2519,27 @@ func (_u *EntityUpdateOne) sqlSave(ctx context.Context) (_node *Entity, err erro
 	}
 	if value, ok := _u.mutation.SyncChildEntityLocations(); ok {
 		_spec.SetField(entity.FieldSyncChildEntityLocations, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.StockMode(); ok {
+		_spec.SetField(entity.FieldStockMode, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.StockLevel(); ok {
+		_spec.SetField(entity.FieldStockLevel, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedStockLevel(); ok {
+		_spec.AddField(entity.FieldStockLevel, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.StockMin(); ok {
+		_spec.SetField(entity.FieldStockMin, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedStockMin(); ok {
+		_spec.AddField(entity.FieldStockMin, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.StockTarget(); ok {
+		_spec.SetField(entity.FieldStockTarget, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedStockTarget(); ok {
+		_spec.AddField(entity.FieldStockTarget, field.TypeFloat64, value)
 	}
 	if value, ok := _u.mutation.SerialNumber(); ok {
 		_spec.SetField(entity.FieldSerialNumber, field.TypeString, value)

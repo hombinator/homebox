@@ -75,6 +75,13 @@ export enum EntityfieldType {
   TypeTime = "time",
 }
 
+export enum EntityStockMode {
+  DefaultStockMode = "none",
+  StockModeNone = "none",
+  StockModeCount = "count",
+  StockModeLevel = "level",
+}
+
 export enum AuthrolesRole {
   DefaultRole = "user",
   RoleAdmin = "admin",
@@ -250,6 +257,14 @@ export interface EntEntity {
   sold_price: number;
   /** SoldTo holds the value of the "sold_to" field. */
   sold_to: string;
+  /** StockLevel holds the value of the "stock_level" field. */
+  stock_level: number;
+  /** StockMin holds the value of the "stock_min" field. */
+  stock_min: number;
+  /** StockMode holds the value of the "stock_mode" field. */
+  stock_mode: EntityStockMode;
+  /** StockTarget holds the value of the "stock_target" field. */
+  stock_target: number;
   /** SyncChildEntityLocations holds the value of the "sync_child_entity_locations" field. */
   sync_child_entity_locations: boolean;
   /** UpdatedAt holds the value of the "updated_at" field. */
@@ -1035,6 +1050,8 @@ export interface EntityOut {
   manufacturer: string;
   modelNumber: string;
   name: string;
+  /** NeedsRestock is derived from the stock fields and the quantity. */
+  needsRestock: boolean;
   /** Extras */
   notes: string;
   notifyWarrantyExpiration: boolean;
@@ -1050,6 +1067,11 @@ export interface EntityOut {
   soldNotes: string;
   soldPrice: number;
   soldTo: string;
+  stockLevel: number;
+  stockMin: number;
+  /** Stock, see EntityStockUpdate */
+  stockMode: "none" | "count" | "level";
+  stockTarget: number;
   syncChildEntityLocations: boolean;
   tags: TagSummary[];
   thumbnailId?: string | null;
@@ -1065,6 +1087,28 @@ export interface EntityPatch {
   locationId?: string | null;
   parentId?: string | null;
   quantity?: number | null;
+  /**
+   * StockLevel is how full the opened unit is, in percent.
+   * @min 0
+   * @max 100
+   */
+  stockLevel?: number | null;
+  /**
+   * StockMin is the number of units left at which to restock. With "level"
+   * it counts the unopened ones.
+   * @min 0
+   */
+  stockMin?: number | null;
+  /**
+   * StockMode is "none", "count" for plain units, or "level" for units that
+   * are opened and used up one after the other.
+   */
+  stockMode?: "none" | "count" | "level" | null;
+  /**
+   * StockTarget is the number of units after restocking, 0 if unset.
+   * @min 0
+   */
+  stockTarget?: number | null;
   tagIds?: string[] | null;
 }
 
@@ -1093,12 +1137,19 @@ export interface EntitySummary {
    */
   location?: EntitySummary | null;
   name: string;
+  /** NeedsRestock is derived from the stock fields and the quantity. */
+  needsRestock: boolean;
   /** Edges */
   parent?: EntitySummary | null;
   purchasePrice: number;
   quantity: number;
   /** Sale details */
   soldDate: Date | string;
+  stockLevel: number;
+  stockMin: number;
+  /** Stock, see EntityStockUpdate */
+  stockMode: "none" | "count" | "level";
+  stockTarget: number;
   tags: TagSummary[];
   thumbnailId?: string | null;
   updatedAt: Date | string;
@@ -1281,6 +1332,28 @@ export interface EntityUpdate {
   soldPrice?: number | null;
   /** @maxLength 255 */
   soldTo: string;
+  /**
+   * StockLevel is how full the opened unit is, in percent.
+   * @min 0
+   * @max 100
+   */
+  stockLevel?: number | null;
+  /**
+   * StockMin is the number of units left at which to restock. With "level"
+   * it counts the unopened ones.
+   * @min 0
+   */
+  stockMin?: number | null;
+  /**
+   * StockMode is "none", "count" for plain units, or "level" for units that
+   * are opened and used up one after the other.
+   */
+  stockMode?: "none" | "count" | "level" | null;
+  /**
+   * StockTarget is the number of units after restocking, 0 if unset.
+   * @min 0
+   */
+  stockTarget?: number | null;
   syncChildEntityLocations: boolean;
   /** Edges */
   tagIds: string[];

@@ -35,6 +35,7 @@
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import BaseContainer from "@/components/Base/Container.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
+  import ItemStock from "~/components/Item/Stock.vue";
   import ItemDuplicateSettings from "~/components/Item/DuplicateSettings.vue";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
   import TagChip from "~/components/Tag/Chip.vue";
@@ -825,6 +826,12 @@
         <!-- this renders the other pages content -->
         <NuxtPage :item="item" :page-key="itemId" />
 
+        <!-- First, so it's one tap away after scanning a label. -->
+        <Card v-if="item && !hasNested && item.stockMode !== 'none'" class="p-4">
+          <h2 class="mb-2 text-lg font-medium">{{ $t("items.stock.title") }}</h2>
+          <ItemStock :item="item" wide class="max-w-lg" @updated="item = $event" />
+        </Card>
+
         <!-- anything in this is not rendered if on another page -->
         <BaseCard v-if="!hasNested" collapsable>
           <template #title> {{ $t("items.details") }} </template>
@@ -852,6 +859,7 @@
               <div class="flex items-center">
                 {{ detail.text }}
                 <span
+                  v-if="item?.stockMode === 'none'"
                   class="my-0 ml-4 inline-flex gap-2 opacity-10 transition-opacity duration-75 group-hover:opacity-100"
                 >
                   <Button

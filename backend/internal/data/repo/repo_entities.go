@@ -115,6 +115,7 @@ type (
 	}
 
 	EntityUpdate struct {
+		EntityStockUpdate
 		WarrantyExpires types.Date `json:"warrantyExpires"`
 		// Purchase
 		PurchaseDate types.Date `json:"purchaseDate"`
@@ -154,6 +155,7 @@ type (
 	}
 
 	EntityPatch struct {
+		EntityStockUpdate
 		ID           uuid.UUID   `json:"id"`
 		Quantity     *float64    `json:"quantity,omitempty" extensions:"x-nullable,x-omitempty"`
 		ImportRef    *string     `json:"-"                  extensions:"x-nullable,x-omitempty"`
@@ -174,6 +176,14 @@ type (
 		Archived    bool      `json:"archived"`
 		CreatedAt   time.Time `json:"createdAt"`
 		UpdatedAt   time.Time `json:"updatedAt"`
+
+		// Stock, see EntityStockUpdate
+		StockMode   string  `json:"stockMode"   enums:"none,count,level"`
+		StockLevel  int     `json:"stockLevel"`
+		StockMin    float64 `json:"stockMin"`
+		StockTarget float64 `json:"stockTarget"`
+		// NeedsRestock is derived from the stock fields and the quantity.
+		NeedsRestock bool `json:"needsRestock"`
 
 		PurchasePrice float64 `json:"purchasePrice"`
 
@@ -297,6 +307,13 @@ func mapEntitySummary(e *ent.Entity) EntitySummary {
 		UpdatedAt:     e.UpdatedAt,
 		Archived:      e.Archived,
 		PurchasePrice: e.PurchasePrice,
+
+		// Stock
+		StockMode:    e.StockMode.String(),
+		StockLevel:   e.StockLevel,
+		StockMin:     e.StockMin,
+		StockTarget:  e.StockTarget,
+		NeedsRestock: needsRestock(e),
 
 		// Edges
 		Parent:     parent,
@@ -1967,6 +1984,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 		SetQuantity(data.Quantity).
 		SetAssetID(int64(data.AssetID)).
 		SetSyncChildEntityLocations(data.SyncChildEntityLocations)
+	applyStockUpdate(q, data.EntityStockUpdate)
 
 	// Date fields are nullable. Writing types.Date{}.Time() would persist
 	// the 0001-01-01 sentinel that ZeroOutTimeFields then has to chase —
@@ -2278,6 +2296,8 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 
 		q.SetQuantity(*data.Quantity)
 	}
+
+	applyStockUpdate(q, data.EntityStockUpdate)
 
 	switch {
 	case data.LocationID != uuid.Nil:
@@ -2684,7 +2704,11 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 		SetNotes(originalEntity.Notes).
 		SetInsured(originalEntity.Insured).
 		SetArchived(originalEntity.Archived).
-		SetSyncChildEntityLocations(originalEntity.SyncChildEntityLocations)
+		SetSyncChildEntityLocations(originalEntity.SyncChildEntityLocations).
+		SetStockMode(entity.StockMode(originalEntity.StockMode)).
+		SetStockLevel(originalEntity.StockLevel).
+		SetStockMin(originalEntity.StockMin).
+		SetStockTarget(originalEntity.StockTarget)
 
 	// Skip Set on zero dates so the duplicate's nullable date columns end up
 	// NULL rather than the 0001-01-01 sentinel.

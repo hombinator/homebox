@@ -26,6 +26,7 @@
   import FormDatePicker from "~/components/Form/DatePicker.vue";
   import FormCheckbox from "~/components/Form/Checkbox.vue";
   import LocationSelector from "~/components/Location/Selector.vue";
+  import ItemStockFields from "~/components/Item/StockFields.vue";
   import ItemSelector from "~/components/Item/Selector.vue";
   import TagSelector from "~/components/Tag/Selector.vue";
   import BaseCard from "@/components/Base/Card.vue";
@@ -139,6 +140,9 @@
       assetId: item.value.assetId,
       purchasePrice,
       soldPrice,
+      // An emptied number field holds an empty string.
+      stockMin: item.value.stockMin || 0,
+      stockTarget: item.value.stockTarget || 0,
       // Date-only fields stay as YYYY-MM-DD strings — see types.Date on the
       // backend. The form/picker hold strings; sending the spread above is
       // sufficient.
@@ -826,6 +830,8 @@
             </div>
           </div>
         </BaseCard>
+
+        <ItemStockFields v-model="item" />
 
         <BaseCard v-if="preferences.editorAdvancedView">
           <template #title> {{ $t("items.custom_fields") }} </template>

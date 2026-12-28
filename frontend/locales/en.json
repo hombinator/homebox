@@ -1066,6 +1066,35 @@
         "sold_notes": "Sold Notes",
         "sold_price": "Sold Price",
         "sold_to": "Sold To",
+        "stock": {
+            "about_percent": "about {percent} %",
+            "count": "{count} left",
+            "count_of": "{count} of {target}",
+            "level": {
+                "empty": "Empty",
+                "full": "Full",
+                "half": "Half full",
+                "low": "Low"
+            },
+            "min": "Restock when down to",
+            "min_reserve": "Restock when reserve is down to",
+            "mode": {
+                "count": "Count",
+                "count_hint": "For things you use up piece by piece, such as batteries or screws.",
+                "label": "Track stock as",
+                "level": "Fill level",
+                "level_hint": "For things you open and use up, such as glue or cleaner. The quantity includes the opened one, the rest is in reserve.",
+                "none": "Not tracked",
+                "none_hint": "For things that stay, such as a vacuum cleaner."
+            },
+            "next_opened": "Next one opened, {count} left in reserve",
+            "reserve": "{count} in reserve",
+            "restock": "Restock",
+            "target": "Target quantity (0 = none)",
+            "title": "Stock",
+            "title_for": "Stock of {name}",
+            "used_up": "Used up"
+        },
         "sync_child_locations": "Sync child items' locations",
         "tip_1": "Location and tag filters use the 'OR' operation. If more than one is selected only one will be\n required for a match.",
         "tip_2": "Searches prefixed with '#'' will query for a asset ID (example '#000-001')",

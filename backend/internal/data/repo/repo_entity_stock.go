@@ -1,0 +1,56 @@
+package repo
+
+import (
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+)
+
+// lowStockLevel is the fill level, in percent, at which an opened unit counts
+// as nearly used up.
+const lowStockLevel = 25
+
+// EntityStockUpdate changes how the stock of an entity is tracked. Absent
+// fields keep their value, so clients that don't know about stock can't reset it.
+type EntityStockUpdate struct {
+	// StockMode is "none", "count" for plain units, or "level" for units that
+	// are opened and used up one after the other.
+	StockMode *string `json:"stockMode,omitempty" validate:"omitempty,oneof=none count level" enums:"none,count,level" extensions:"x-nullable,x-omitempty"`
+	// StockLevel is how full the opened unit is, in percent.
+	StockLevel *int `json:"stockLevel,omitempty" validate:"omitempty,min=0,max=100" extensions:"x-nullable,x-omitempty"`
+	// StockMin is the number of units left at which to restock. With "level"
+	// it counts the unopened ones.
+	StockMin *float64 `json:"stockMin,omitempty" validate:"omitempty,min=0" extensions:"x-nullable,x-omitempty"`
+	// StockTarget is the number of units after restocking, 0 if unset.
+	StockTarget *float64 `json:"stockTarget,omitempty" validate:"omitempty,min=0" extensions:"x-nullable,x-omitempty"`
+}
+
+func applyStockUpdate(q *ent.EntityUpdate, data EntityStockUpdate) {
+	if data.StockMode != nil {
+		q.SetStockMode(entity.StockMode(*data.StockMode))
+	}
+	if data.StockLevel != nil {
+		q.SetStockLevel(*data.StockLevel)
+	}
+	if data.StockMin != nil {
+		q.SetStockMin(*data.StockMin)
+	}
+	if data.StockTarget != nil {
+		q.SetStockTarget(*data.StockTarget)
+	}
+}
+
+// needsRestock reports whether an entity is at or below its restock threshold.
+func needsRestock(e *ent.Entity) bool {
+	switch e.StockMode {
+	case entity.StockModeCount:
+		return e.Quantity <= e.StockMin
+	case entity.StockModeLevel:
+		if e.Quantity <= 0 {
+			return true
+		}
+		// One unit is open, the rest is in reserve.
+		return e.Quantity-1 <= e.StockMin && e.StockLevel <= lowStockLevel
+	default:
+		return false
+	}
+}

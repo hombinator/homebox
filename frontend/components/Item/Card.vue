@@ -9,16 +9,27 @@
       />
     </div>
     <NuxtLink :to="`/${item.entityType?.isLocation ? 'location' : 'item'}/${item.id}`">
-      <div class="relative h-[200px]">
+      <div v-if="!imageUrl" class="flex justify-center bg-muted pt-3" :class="headerHeight">
+        <div
+          class="flex size-10 items-center justify-center rounded-full"
+          :style="
+            item.entityType?.color
+              ? { backgroundColor: item.entityType.color, color: getContrastTextColor(item.entityType.color) }
+              : { backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }
+          "
+        >
+          <component :is="getIconComponent(item.entityType?.icon, MdiTag)" class="size-5" aria-hidden="true" />
+        </div>
+      </div>
+      <div v-else class="relative" :class="headerHeight">
         <img
-          v-if="imageUrl && objectContain"
+          v-if="objectContain"
           class="absolute h-[200px] w-full object-cover blur-md"
           loading="lazy"
           :src="imageUrl"
           alt=""
         />
         <img
-          v-if="imageUrl"
           class="absolute h-[200px] w-full shadow-md"
           :class="objectContain ? 'object-contain' : 'object-cover'"
           loading="lazy"
@@ -48,7 +59,7 @@
               </TooltipContent>
             </Tooltip>
             <div class="grow" />
-            <Tooltip>
+            <Tooltip v-if="!tracksStock">
               <TooltipTrigger :aria-label="`${$t('global.quantity')}: ${item.quantity}`">
                 <Badge>
                   {{ item.quantity }}
@@ -66,8 +77,10 @@
         </div>
       </div>
     </NuxtLink>
+    <!-- Outside the card link, since links can't contain buttons. -->
+    <ItemStock v-if="tracksStock" :item="item" class="px-4 pb-4" />
     <!-- Overlaid on the image rather than nested in the card link, since links can't contain links. -->
-    <div v-if="item.parent || item.location" class="pointer-events-none absolute inset-x-0 top-0 h-[200px]">
+    <div v-if="item.parent || item.location" class="pointer-events-none absolute inset-x-0 top-0" :class="headerHeight">
       <div class="absolute inset-x-1 bottom-1 flex flex-wrap gap-1">
         <Badge
           v-if="item.parent"
@@ -94,6 +107,7 @@
 
 <script setup lang="ts">
   import type { EntityOut, EntitySummary } from "~~/lib/api/types/data-contracts";
+  import MdiTag from "~icons/mdi/tag";
   import MdiShieldCheck from "~icons/mdi/shield-check";
   import MdiArchive from "~icons/mdi/archive";
   import MdiMapMarkerOutline from "~icons/mdi/map-marker-outline";
@@ -102,16 +116,19 @@
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
   import { Separator } from "@/components/ui/separator";
   import Markdown from "@/components/global/Markdown.vue";
+  import ItemStock from "~/components/Item/Stock.vue";
   import TagChip from "@/components/Tag/Chip.vue";
   import type { Row } from "@tanstack/vue-table";
   import { Checkbox } from "@/components/ui/checkbox";
+  import { getIconComponent } from "~/lib/icons";
+  import { getContrastTextColor } from "~/lib/utils";
 
   const api = useUserApi();
   const preferences = useViewPreferences();
 
   const imageUrl = computed(() => {
     if (!props.item.imageId) {
-      return "./no-image.jpg";
+      return null;
     }
     if (props.item.thumbnailId) {
       return api.authURL(`/entities/${props.item.id}/attachments/${props.item.thumbnailId}`);
@@ -141,7 +158,12 @@
     },
   });
 
-  const objectContain = computed(() => imageUrl.value !== "./no-image.jpg" && !preferences.value.legacyImageFit);
+  const tracksStock = computed(() => props.item.stockMode !== "none" && !props.item.entityType?.isLocation);
+
+  const objectContain = computed(() => !preferences.value.legacyImageFit);
+
+  // Without a photo there is nothing to show at full height.
+  const headerHeight = computed(() => (imageUrl.value ? "h-[200px]" : "h-28"));
 
   const locationString = computed(
     () => props.locationFlatTree.find(l => l.id === props.item.parent?.id)?.treeString || props.item.parent?.name

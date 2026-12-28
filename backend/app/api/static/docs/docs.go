@@ -4357,6 +4357,26 @@ const docTemplate = `{
                     "description": "SoldTo holds the value of the \"sold_to\" field.",
                     "type": "string"
                 },
+                "stock_level": {
+                    "description": "StockLevel holds the value of the \"stock_level\" field.",
+                    "type": "integer"
+                },
+                "stock_min": {
+                    "description": "StockMin holds the value of the \"stock_min\" field.",
+                    "type": "number"
+                },
+                "stock_mode": {
+                    "description": "StockMode holds the value of the \"stock_mode\" field.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/entity.StockMode"
+                        }
+                    ]
+                },
+                "stock_target": {
+                    "description": "StockTarget holds the value of the \"stock_target\" field.",
+                    "type": "number"
+                },
                 "sync_child_entity_locations": {
                     "description": "SyncChildEntityLocations holds the value of the \"sync_child_entity_locations\" field.",
                     "type": "boolean"
@@ -5673,6 +5693,21 @@ const docTemplate = `{
                 }
             }
         },
+        "entity.StockMode": {
+            "type": "string",
+            "enum": [
+                "none",
+                "none",
+                "count",
+                "level"
+            ],
+            "x-enum-varnames": [
+                "DefaultStockMode",
+                "StockModeNone",
+                "StockModeCount",
+                "StockModeLevel"
+            ]
+        },
         "entityfield.Type": {
             "type": "string",
             "enum": [
@@ -6209,6 +6244,10 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "needsRestock": {
+                    "description": "NeedsRestock is derived from the stock fields and the quantity.",
+                    "type": "boolean"
+                },
                 "notes": {
                     "description": "Extras",
                     "type": "string"
@@ -6253,6 +6292,24 @@ const docTemplate = `{
                 },
                 "soldTo": {
                     "type": "string"
+                },
+                "stockLevel": {
+                    "type": "integer"
+                },
+                "stockMin": {
+                    "type": "number"
+                },
+                "stockMode": {
+                    "description": "Stock, see EntityStockUpdate",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "count",
+                        "level"
+                    ]
+                },
+                "stockTarget": {
+                    "type": "number"
                 },
                 "syncChildEntityLocations": {
                     "type": "boolean"
@@ -6305,6 +6362,39 @@ const docTemplate = `{
                 },
                 "quantity": {
                     "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockLevel": {
+                    "description": "StockLevel is how full the opened unit is, in percent.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMin": {
+                    "description": "StockMin is the number of units left at which to restock. With \"level\"\nit counts the unopened ones.",
+                    "type": "number",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMode": {
+                    "description": "StockMode is \"none\", \"count\" for plain units, or \"level\" for units that\nare opened and used up one after the other.",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "count",
+                        "level"
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockTarget": {
+                    "description": "StockTarget is the number of units after restocking, 0 if unset.",
+                    "type": "number",
+                    "minimum": 0,
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -6396,6 +6486,10 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "needsRestock": {
+                    "description": "NeedsRestock is derived from the stock fields and the quantity.",
+                    "type": "boolean"
+                },
                 "parent": {
                     "description": "Edges",
                     "allOf": [
@@ -6415,6 +6509,24 @@ const docTemplate = `{
                 "soldDate": {
                     "description": "Sale details",
                     "type": "string"
+                },
+                "stockLevel": {
+                    "type": "integer"
+                },
+                "stockMin": {
+                    "type": "number"
+                },
+                "stockMode": {
+                    "description": "Stock, see EntityStockUpdate",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "count",
+                        "level"
+                    ]
+                },
+                "stockTarget": {
+                    "type": "number"
                 },
                 "tags": {
                     "type": "array",
@@ -6897,6 +7009,39 @@ const docTemplate = `{
                 "soldTo": {
                     "type": "string",
                     "maxLength": 255
+                },
+                "stockLevel": {
+                    "description": "StockLevel is how full the opened unit is, in percent.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMin": {
+                    "description": "StockMin is the number of units left at which to restock. With \"level\"\nit counts the unopened ones.",
+                    "type": "number",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMode": {
+                    "description": "StockMode is \"none\", \"count\" for plain units, or \"level\" for units that\nare opened and used up one after the other.",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "count",
+                        "level"
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockTarget": {
+                    "description": "StockTarget is the number of units after restocking, 0 if unset.",
+                    "type": "number",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "syncChildEntityLocations": {
                     "type": "boolean"

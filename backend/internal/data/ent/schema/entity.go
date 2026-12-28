@@ -54,6 +54,23 @@ func (Entity) Fields() []ent.Field {
 			Default(false),
 
 		// ------------------------------------
+		// stock
+		field.Enum("stock_mode").
+			Values("none", "count", "level").
+			Default("none"),
+		// How full the opened unit is, in percent. Only used with "level".
+		field.Int("stock_level").
+			Default(100).
+			Min(0).
+			Max(100),
+		// Restock once this many units are left; with "level", unopened ones.
+		field.Float("stock_min").
+			Default(0),
+		// How many units there should be after restocking, 0 if unset.
+		field.Float("stock_target").
+			Default(0),
+
+		// ------------------------------------
 		// item identification
 		field.String("serial_number").
 			MaxLen(255).

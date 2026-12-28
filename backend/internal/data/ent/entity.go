@@ -42,6 +42,14 @@ type Entity struct {
 	AssetID int64 `json:"asset_id,omitempty"`
 	// SyncChildEntityLocations holds the value of the "sync_child_entity_locations" field.
 	SyncChildEntityLocations bool `json:"sync_child_entity_locations,omitempty"`
+	// StockMode holds the value of the "stock_mode" field.
+	StockMode entity.StockMode `json:"stock_mode,omitempty"`
+	// StockLevel holds the value of the "stock_level" field.
+	StockLevel int `json:"stock_level,omitempty"`
+	// StockMin holds the value of the "stock_min" field.
+	StockMin float64 `json:"stock_min,omitempty"`
+	// StockTarget holds the value of the "stock_target" field.
+	StockTarget float64 `json:"stock_target,omitempty"`
 	// SerialNumber holds the value of the "serial_number" field.
 	SerialNumber string `json:"serial_number,omitempty"`
 	// ModelNumber holds the value of the "model_number" field.
@@ -212,11 +220,11 @@ func (*Entity) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case entity.FieldInsured, entity.FieldArchived, entity.FieldSyncChildEntityLocations, entity.FieldLifetimeWarranty, entity.FieldNotifyWarrantyExpiration:
 			values[i] = new(sql.NullBool)
-		case entity.FieldQuantity, entity.FieldPurchasePrice, entity.FieldSoldPrice:
+		case entity.FieldQuantity, entity.FieldStockMin, entity.FieldStockTarget, entity.FieldPurchasePrice, entity.FieldSoldPrice:
 			values[i] = new(sql.NullFloat64)
-		case entity.FieldAssetID:
+		case entity.FieldAssetID, entity.FieldStockLevel:
 			values[i] = new(sql.NullInt64)
-		case entity.FieldName, entity.FieldDescription, entity.FieldImportRef, entity.FieldNotes, entity.FieldSerialNumber, entity.FieldModelNumber, entity.FieldManufacturer, entity.FieldWarrantyDetails, entity.FieldPurchaseFrom, entity.FieldSoldTo, entity.FieldSoldNotes:
+		case entity.FieldName, entity.FieldDescription, entity.FieldImportRef, entity.FieldNotes, entity.FieldStockMode, entity.FieldSerialNumber, entity.FieldModelNumber, entity.FieldManufacturer, entity.FieldWarrantyDetails, entity.FieldPurchaseFrom, entity.FieldSoldTo, entity.FieldSoldNotes:
 			values[i] = new(sql.NullString)
 		case entity.FieldCreatedAt, entity.FieldUpdatedAt, entity.FieldWarrantyExpires, entity.FieldPurchaseDate, entity.FieldSoldDate:
 			values[i] = new(sql.NullTime)
@@ -316,6 +324,30 @@ func (_m *Entity) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field sync_child_entity_locations", values[i])
 			} else if value.Valid {
 				_m.SyncChildEntityLocations = value.Bool
+			}
+		case entity.FieldStockMode:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field stock_mode", values[i])
+			} else if value.Valid {
+				_m.StockMode = entity.StockMode(value.String)
+			}
+		case entity.FieldStockLevel:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field stock_level", values[i])
+			} else if value.Valid {
+				_m.StockLevel = int(value.Int64)
+			}
+		case entity.FieldStockMin:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field stock_min", values[i])
+			} else if value.Valid {
+				_m.StockMin = value.Float64
+			}
+		case entity.FieldStockTarget:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field stock_target", values[i])
+			} else if value.Valid {
+				_m.StockTarget = value.Float64
 			}
 		case entity.FieldSerialNumber:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -547,6 +579,18 @@ func (_m *Entity) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("sync_child_entity_locations=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SyncChildEntityLocations))
+	builder.WriteString(", ")
+	builder.WriteString("stock_mode=")
+	builder.WriteString(fmt.Sprintf("%v", _m.StockMode))
+	builder.WriteString(", ")
+	builder.WriteString("stock_level=")
+	builder.WriteString(fmt.Sprintf("%v", _m.StockLevel))
+	builder.WriteString(", ")
+	builder.WriteString("stock_min=")
+	builder.WriteString(fmt.Sprintf("%v", _m.StockMin))
+	builder.WriteString(", ")
+	builder.WriteString("stock_target=")
+	builder.WriteString(fmt.Sprintf("%v", _m.StockTarget))
 	builder.WriteString(", ")
 	builder.WriteString("serial_number=")
 	builder.WriteString(_m.SerialNumber)

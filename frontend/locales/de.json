@@ -956,6 +956,35 @@
         "sold_details": "Verkaufsdetails",
         "sold_price": "Verkaufspreis",
         "sold_to": "Verkauft an",
+        "stock": {
+            "about_percent": "etwa {percent} %",
+            "count": "Noch {count}",
+            "count_of": "{count} von {target}",
+            "level": {
+                "empty": "Leer",
+                "full": "Voll",
+                "half": "Halb voll",
+                "low": "Bald leer"
+            },
+            "min": "Nachkaufen, wenn nur noch",
+            "min_reserve": "Nachkaufen, wenn Reserve nur noch",
+            "mode": {
+                "count": "Anzahl",
+                "count_hint": "Für Dinge, die du Stück für Stück verbrauchst, z. B. Batterien oder Schrauben.",
+                "label": "Bestand führen als",
+                "level": "Füllstand",
+                "level_hint": "Für Dinge, die du öffnest und aufbrauchst, z. B. Kleber oder Reiniger. Die Menge zählt die offene Packung mit, der Rest ist Reserve.",
+                "none": "Kein Bestand",
+                "none_hint": "Für Dinge, die bleiben, z. B. ein Staubsauger."
+            },
+            "next_opened": "Nächste Packung geöffnet, noch {count} in Reserve",
+            "reserve": "{count} in Reserve",
+            "restock": "Nachkaufen",
+            "target": "Sollmenge (0 = keine)",
+            "title": "Bestand",
+            "title_for": "Bestand von {name}",
+            "used_up": "Aufgebraucht"
+        },
         "sync_child_locations": "Lagerorte von untergeordneten Artikeln synchronisieren",
         "tip_1": "Lagerort- und Tag-Filter verwenden die 'ODER'-Operation. Wenn mehrere ausgewählt sind, wird\n nur eines für Übereinstimmungen benötigt.",
         "tip_2": "Suchen, die mit '#' beginnen, fragen nach einer Asset-ID (Beispiel '#000-001')",

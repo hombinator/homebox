@@ -2634,6 +2634,13 @@ type EntityMutation struct {
 	asset_id                    *int64
 	addasset_id                 *int64
 	sync_child_entity_locations *bool
+	stock_mode                  *entity.StockMode
+	stock_level                 *int
+	addstock_level              *int
+	stock_min                   *float64
+	addstock_min                *float64
+	stock_target                *float64
+	addstock_target             *float64
 	serial_number               *string
 	model_number                *string
 	manufacturer                *string
@@ -3259,6 +3266,210 @@ func (m *EntityMutation) OldSyncChildEntityLocations(ctx context.Context) (v boo
 // ResetSyncChildEntityLocations resets all changes to the "sync_child_entity_locations" field.
 func (m *EntityMutation) ResetSyncChildEntityLocations() {
 	m.sync_child_entity_locations = nil
+}
+
+// SetStockMode sets the "stock_mode" field.
+func (m *EntityMutation) SetStockMode(em entity.StockMode) {
+	m.stock_mode = &em
+}
+
+// StockMode returns the value of the "stock_mode" field in the mutation.
+func (m *EntityMutation) StockMode() (r entity.StockMode, exists bool) {
+	v := m.stock_mode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStockMode returns the old "stock_mode" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldStockMode(ctx context.Context) (v entity.StockMode, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStockMode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStockMode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStockMode: %w", err)
+	}
+	return oldValue.StockMode, nil
+}
+
+// ResetStockMode resets all changes to the "stock_mode" field.
+func (m *EntityMutation) ResetStockMode() {
+	m.stock_mode = nil
+}
+
+// SetStockLevel sets the "stock_level" field.
+func (m *EntityMutation) SetStockLevel(i int) {
+	m.stock_level = &i
+	m.addstock_level = nil
+}
+
+// StockLevel returns the value of the "stock_level" field in the mutation.
+func (m *EntityMutation) StockLevel() (r int, exists bool) {
+	v := m.stock_level
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStockLevel returns the old "stock_level" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldStockLevel(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStockLevel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStockLevel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStockLevel: %w", err)
+	}
+	return oldValue.StockLevel, nil
+}
+
+// AddStockLevel adds i to the "stock_level" field.
+func (m *EntityMutation) AddStockLevel(i int) {
+	if m.addstock_level != nil {
+		*m.addstock_level += i
+	} else {
+		m.addstock_level = &i
+	}
+}
+
+// AddedStockLevel returns the value that was added to the "stock_level" field in this mutation.
+func (m *EntityMutation) AddedStockLevel() (r int, exists bool) {
+	v := m.addstock_level
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetStockLevel resets all changes to the "stock_level" field.
+func (m *EntityMutation) ResetStockLevel() {
+	m.stock_level = nil
+	m.addstock_level = nil
+}
+
+// SetStockMin sets the "stock_min" field.
+func (m *EntityMutation) SetStockMin(f float64) {
+	m.stock_min = &f
+	m.addstock_min = nil
+}
+
+// StockMin returns the value of the "stock_min" field in the mutation.
+func (m *EntityMutation) StockMin() (r float64, exists bool) {
+	v := m.stock_min
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStockMin returns the old "stock_min" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldStockMin(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStockMin is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStockMin requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStockMin: %w", err)
+	}
+	return oldValue.StockMin, nil
+}
+
+// AddStockMin adds f to the "stock_min" field.
+func (m *EntityMutation) AddStockMin(f float64) {
+	if m.addstock_min != nil {
+		*m.addstock_min += f
+	} else {
+		m.addstock_min = &f
+	}
+}
+
+// AddedStockMin returns the value that was added to the "stock_min" field in this mutation.
+func (m *EntityMutation) AddedStockMin() (r float64, exists bool) {
+	v := m.addstock_min
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetStockMin resets all changes to the "stock_min" field.
+func (m *EntityMutation) ResetStockMin() {
+	m.stock_min = nil
+	m.addstock_min = nil
+}
+
+// SetStockTarget sets the "stock_target" field.
+func (m *EntityMutation) SetStockTarget(f float64) {
+	m.stock_target = &f
+	m.addstock_target = nil
+}
+
+// StockTarget returns the value of the "stock_target" field in the mutation.
+func (m *EntityMutation) StockTarget() (r float64, exists bool) {
+	v := m.stock_target
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStockTarget returns the old "stock_target" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldStockTarget(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStockTarget is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStockTarget requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStockTarget: %w", err)
+	}
+	return oldValue.StockTarget, nil
+}
+
+// AddStockTarget adds f to the "stock_target" field.
+func (m *EntityMutation) AddStockTarget(f float64) {
+	if m.addstock_target != nil {
+		*m.addstock_target += f
+	} else {
+		m.addstock_target = &f
+	}
+}
+
+// AddedStockTarget returns the value that was added to the "stock_target" field in this mutation.
+func (m *EntityMutation) AddedStockTarget() (r float64, exists bool) {
+	v := m.addstock_target
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetStockTarget resets all changes to the "stock_target" field.
+func (m *EntityMutation) ResetStockTarget() {
+	m.stock_target = nil
+	m.addstock_target = nil
 }
 
 // SetSerialNumber sets the "serial_number" field.
@@ -4449,7 +4660,7 @@ func (m *EntityMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EntityMutation) Fields() []string {
-	fields := make([]string, 0, 25)
+	fields := make([]string, 0, 29)
 	if m.created_at != nil {
 		fields = append(fields, entity.FieldCreatedAt)
 	}
@@ -4482,6 +4693,18 @@ func (m *EntityMutation) Fields() []string {
 	}
 	if m.sync_child_entity_locations != nil {
 		fields = append(fields, entity.FieldSyncChildEntityLocations)
+	}
+	if m.stock_mode != nil {
+		fields = append(fields, entity.FieldStockMode)
+	}
+	if m.stock_level != nil {
+		fields = append(fields, entity.FieldStockLevel)
+	}
+	if m.stock_min != nil {
+		fields = append(fields, entity.FieldStockMin)
+	}
+	if m.stock_target != nil {
+		fields = append(fields, entity.FieldStockTarget)
 	}
 	if m.serial_number != nil {
 		fields = append(fields, entity.FieldSerialNumber)
@@ -4555,6 +4778,14 @@ func (m *EntityMutation) Field(name string) (ent.Value, bool) {
 		return m.AssetID()
 	case entity.FieldSyncChildEntityLocations:
 		return m.SyncChildEntityLocations()
+	case entity.FieldStockMode:
+		return m.StockMode()
+	case entity.FieldStockLevel:
+		return m.StockLevel()
+	case entity.FieldStockMin:
+		return m.StockMin()
+	case entity.FieldStockTarget:
+		return m.StockTarget()
 	case entity.FieldSerialNumber:
 		return m.SerialNumber()
 	case entity.FieldModelNumber:
@@ -4614,6 +4845,14 @@ func (m *EntityMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldAssetID(ctx)
 	case entity.FieldSyncChildEntityLocations:
 		return m.OldSyncChildEntityLocations(ctx)
+	case entity.FieldStockMode:
+		return m.OldStockMode(ctx)
+	case entity.FieldStockLevel:
+		return m.OldStockLevel(ctx)
+	case entity.FieldStockMin:
+		return m.OldStockMin(ctx)
+	case entity.FieldStockTarget:
+		return m.OldStockTarget(ctx)
 	case entity.FieldSerialNumber:
 		return m.OldSerialNumber(ctx)
 	case entity.FieldModelNumber:
@@ -4728,6 +4967,34 @@ func (m *EntityMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSyncChildEntityLocations(v)
 		return nil
+	case entity.FieldStockMode:
+		v, ok := value.(entity.StockMode)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStockMode(v)
+		return nil
+	case entity.FieldStockLevel:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStockLevel(v)
+		return nil
+	case entity.FieldStockMin:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStockMin(v)
+		return nil
+	case entity.FieldStockTarget:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStockTarget(v)
+		return nil
 	case entity.FieldSerialNumber:
 		v, ok := value.(string)
 		if !ok {
@@ -4840,6 +5107,15 @@ func (m *EntityMutation) AddedFields() []string {
 	if m.addasset_id != nil {
 		fields = append(fields, entity.FieldAssetID)
 	}
+	if m.addstock_level != nil {
+		fields = append(fields, entity.FieldStockLevel)
+	}
+	if m.addstock_min != nil {
+		fields = append(fields, entity.FieldStockMin)
+	}
+	if m.addstock_target != nil {
+		fields = append(fields, entity.FieldStockTarget)
+	}
 	if m.addpurchase_price != nil {
 		fields = append(fields, entity.FieldPurchasePrice)
 	}
@@ -4858,6 +5134,12 @@ func (m *EntityMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedQuantity()
 	case entity.FieldAssetID:
 		return m.AddedAssetID()
+	case entity.FieldStockLevel:
+		return m.AddedStockLevel()
+	case entity.FieldStockMin:
+		return m.AddedStockMin()
+	case entity.FieldStockTarget:
+		return m.AddedStockTarget()
 	case entity.FieldPurchasePrice:
 		return m.AddedPurchasePrice()
 	case entity.FieldSoldPrice:
@@ -4884,6 +5166,27 @@ func (m *EntityMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddAssetID(v)
+		return nil
+	case entity.FieldStockLevel:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddStockLevel(v)
+		return nil
+	case entity.FieldStockMin:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddStockMin(v)
+		return nil
+	case entity.FieldStockTarget:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddStockTarget(v)
 		return nil
 	case entity.FieldPurchasePrice:
 		v, ok := value.(float64)
@@ -5039,6 +5342,18 @@ func (m *EntityMutation) ResetField(name string) error {
 		return nil
 	case entity.FieldSyncChildEntityLocations:
 		m.ResetSyncChildEntityLocations()
+		return nil
+	case entity.FieldStockMode:
+		m.ResetStockMode()
+		return nil
+	case entity.FieldStockLevel:
+		m.ResetStockLevel()
+		return nil
+	case entity.FieldStockMin:
+		m.ResetStockMin()
+		return nil
+	case entity.FieldStockTarget:
+		m.ResetStockTarget()
 		return nil
 	case entity.FieldSerialNumber:
 		m.ResetSerialNumber()

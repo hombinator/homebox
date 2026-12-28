@@ -2852,6 +2852,19 @@ components:
         sold_to:
           description: SoldTo holds the value of the "sold_to" field.
           type: string
+        stock_level:
+          description: StockLevel holds the value of the "stock_level" field.
+          type: integer
+        stock_min:
+          description: StockMin holds the value of the "stock_min" field.
+          type: number
+        stock_mode:
+          description: StockMode holds the value of the "stock_mode" field.
+          allOf:
+            - $ref: "#/components/schemas/entity.StockMode"
+        stock_target:
+          description: StockTarget holds the value of the "stock_target" field.
+          type: number
         sync_child_entity_locations:
           description: SyncChildEntityLocations holds the value of the
             "sync_child_entity_locations" field.
@@ -3770,6 +3783,18 @@ components:
           description: User holds the value of the user edge.
           allOf:
             - $ref: "#/components/schemas/ent.User"
+    entity.StockMode:
+      type: string
+      enum:
+        - none
+        - none
+        - count
+        - level
+      x-enum-varnames:
+        - DefaultStockMode
+        - StockModeNone
+        - StockModeCount
+        - StockModeLevel
     entityfield.Type:
       type: string
       enum:
@@ -4169,6 +4194,9 @@ components:
           type: string
         name:
           type: string
+        needsRestock:
+          description: NeedsRestock is derived from the stock fields and the quantity.
+          type: boolean
         notes:
           description: Extras
           type: string
@@ -4199,6 +4227,19 @@ components:
           type: number
         soldTo:
           type: string
+        stockLevel:
+          type: integer
+        stockMin:
+          type: number
+        stockMode:
+          description: Stock, see EntityStockUpdate
+          type: string
+          enum:
+            - none
+            - count
+            - level
+        stockTarget:
+          type: number
         syncChildEntityLocations:
           type: boolean
         tags:
@@ -4236,6 +4277,42 @@ components:
           nullable: true
         quantity:
           type: number
+          x-omitempty: true
+          nullable: true
+        stockLevel:
+          description: StockLevel is how full the opened unit is, in percent.
+          type: integer
+          maximum: 100
+          minimum: 0
+          x-omitempty: true
+          nullable: true
+        stockMin:
+          description: >-
+            StockMin is the number of units left at which to restock. With
+            "level"
+
+            it counts the unopened ones.
+          type: number
+          minimum: 0
+          x-omitempty: true
+          nullable: true
+        stockMode:
+          description: >-
+            StockMode is "none", "count" for plain units, or "level" for units
+            that
+
+            are opened and used up one after the other.
+          type: string
+          enum:
+            - none
+            - count
+            - level
+          x-omitempty: true
+          nullable: true
+        stockTarget:
+          description: StockTarget is the number of units after restocking, 0 if unset.
+          type: number
+          minimum: 0
           x-omitempty: true
           nullable: true
         tagIds:
@@ -4303,6 +4380,9 @@ components:
           nullable: true
         name:
           type: string
+        needsRestock:
+          description: NeedsRestock is derived from the stock fields and the quantity.
+          type: boolean
         parent:
           description: Edges
           allOf:
@@ -4316,6 +4396,19 @@ components:
         soldDate:
           description: Sale details
           type: string
+        stockLevel:
+          type: integer
+        stockMin:
+          type: number
+        stockMode:
+          description: Stock, see EntityStockUpdate
+          type: string
+          enum:
+            - none
+            - count
+            - level
+        stockTarget:
+          type: number
         tags:
           type: array
           items:
@@ -4664,6 +4757,42 @@ components:
         soldTo:
           type: string
           maxLength: 255
+        stockLevel:
+          description: StockLevel is how full the opened unit is, in percent.
+          type: integer
+          maximum: 100
+          minimum: 0
+          x-omitempty: true
+          nullable: true
+        stockMin:
+          description: >-
+            StockMin is the number of units left at which to restock. With
+            "level"
+
+            it counts the unopened ones.
+          type: number
+          minimum: 0
+          x-omitempty: true
+          nullable: true
+        stockMode:
+          description: >-
+            StockMode is "none", "count" for plain units, or "level" for units
+            that
+
+            are opened and used up one after the other.
+          type: string
+          enum:
+            - none
+            - count
+            - level
+          x-omitempty: true
+          nullable: true
+        stockTarget:
+          description: StockTarget is the number of units after restocking, 0 if unset.
+          type: number
+          minimum: 0
+          x-omitempty: true
+          nullable: true
         syncChildEntityLocations:
           type: boolean
         tagIds:

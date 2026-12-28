@@ -3,6 +3,7 @@
 package entity
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -37,6 +38,14 @@ const (
 	FieldAssetID = "asset_id"
 	// FieldSyncChildEntityLocations holds the string denoting the sync_child_entity_locations field in the database.
 	FieldSyncChildEntityLocations = "sync_child_entity_locations"
+	// FieldStockMode holds the string denoting the stock_mode field in the database.
+	FieldStockMode = "stock_mode"
+	// FieldStockLevel holds the string denoting the stock_level field in the database.
+	FieldStockLevel = "stock_level"
+	// FieldStockMin holds the string denoting the stock_min field in the database.
+	FieldStockMin = "stock_min"
+	// FieldStockTarget holds the string denoting the stock_target field in the database.
+	FieldStockTarget = "stock_target"
 	// FieldSerialNumber holds the string denoting the serial_number field in the database.
 	FieldSerialNumber = "serial_number"
 	// FieldModelNumber holds the string denoting the model_number field in the database.
@@ -159,6 +168,10 @@ var Columns = []string{
 	FieldArchived,
 	FieldAssetID,
 	FieldSyncChildEntityLocations,
+	FieldStockMode,
+	FieldStockLevel,
+	FieldStockMin,
+	FieldStockTarget,
 	FieldSerialNumber,
 	FieldModelNumber,
 	FieldManufacturer,
@@ -230,6 +243,14 @@ var (
 	DefaultAssetID int64
 	// DefaultSyncChildEntityLocations holds the default value on creation for the "sync_child_entity_locations" field.
 	DefaultSyncChildEntityLocations bool
+	// DefaultStockLevel holds the default value on creation for the "stock_level" field.
+	DefaultStockLevel int
+	// StockLevelValidator is a validator for the "stock_level" field. It is called by the builders before save.
+	StockLevelValidator func(int) error
+	// DefaultStockMin holds the default value on creation for the "stock_min" field.
+	DefaultStockMin float64
+	// DefaultStockTarget holds the default value on creation for the "stock_target" field.
+	DefaultStockTarget float64
 	// SerialNumberValidator is a validator for the "serial_number" field. It is called by the builders before save.
 	SerialNumberValidator func(string) error
 	// ModelNumberValidator is a validator for the "model_number" field. It is called by the builders before save.
@@ -251,6 +272,33 @@ var (
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
+
+// StockMode defines the type for the "stock_mode" enum field.
+type StockMode string
+
+// StockModeNone is the default value of the StockMode enum.
+const DefaultStockMode = StockModeNone
+
+// StockMode values.
+const (
+	StockModeNone  StockMode = "none"
+	StockModeCount StockMode = "count"
+	StockModeLevel StockMode = "level"
+)
+
+func (sm StockMode) String() string {
+	return string(sm)
+}
+
+// StockModeValidator is a validator for the "stock_mode" field enum values. It is called by the builders before save.
+func StockModeValidator(sm StockMode) error {
+	switch sm {
+	case StockModeNone, StockModeCount, StockModeLevel:
+		return nil
+	default:
+		return fmt.Errorf("entity: invalid enum value for stock_mode field: %q", sm)
+	}
+}
 
 // OrderOption defines the ordering options for the Entity queries.
 type OrderOption func(*sql.Selector)
@@ -313,6 +361,26 @@ func ByAssetID(opts ...sql.OrderTermOption) OrderOption {
 // BySyncChildEntityLocations orders the results by the sync_child_entity_locations field.
 func BySyncChildEntityLocations(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSyncChildEntityLocations, opts...).ToFunc()
+}
+
+// ByStockMode orders the results by the stock_mode field.
+func ByStockMode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStockMode, opts...).ToFunc()
+}
+
+// ByStockLevel orders the results by the stock_level field.
+func ByStockLevel(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStockLevel, opts...).ToFunc()
+}
+
+// ByStockMin orders the results by the stock_min field.
+func ByStockMin(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStockMin, opts...).ToFunc()
+}
+
+// ByStockTarget orders the results by the stock_target field.
+func ByStockTarget(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStockTarget, opts...).ToFunc()
 }
 
 // BySerialNumber orders the results by the serial_number field.

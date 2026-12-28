@@ -173,6 +173,62 @@ func (_c *EntityCreate) SetNillableSyncChildEntityLocations(v *bool) *EntityCrea
 	return _c
 }
 
+// SetStockMode sets the "stock_mode" field.
+func (_c *EntityCreate) SetStockMode(v entity.StockMode) *EntityCreate {
+	_c.mutation.SetStockMode(v)
+	return _c
+}
+
+// SetNillableStockMode sets the "stock_mode" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableStockMode(v *entity.StockMode) *EntityCreate {
+	if v != nil {
+		_c.SetStockMode(*v)
+	}
+	return _c
+}
+
+// SetStockLevel sets the "stock_level" field.
+func (_c *EntityCreate) SetStockLevel(v int) *EntityCreate {
+	_c.mutation.SetStockLevel(v)
+	return _c
+}
+
+// SetNillableStockLevel sets the "stock_level" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableStockLevel(v *int) *EntityCreate {
+	if v != nil {
+		_c.SetStockLevel(*v)
+	}
+	return _c
+}
+
+// SetStockMin sets the "stock_min" field.
+func (_c *EntityCreate) SetStockMin(v float64) *EntityCreate {
+	_c.mutation.SetStockMin(v)
+	return _c
+}
+
+// SetNillableStockMin sets the "stock_min" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableStockMin(v *float64) *EntityCreate {
+	if v != nil {
+		_c.SetStockMin(*v)
+	}
+	return _c
+}
+
+// SetStockTarget sets the "stock_target" field.
+func (_c *EntityCreate) SetStockTarget(v float64) *EntityCreate {
+	_c.mutation.SetStockTarget(v)
+	return _c
+}
+
+// SetNillableStockTarget sets the "stock_target" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableStockTarget(v *float64) *EntityCreate {
+	if v != nil {
+		_c.SetStockTarget(*v)
+	}
+	return _c
+}
+
 // SetSerialNumber sets the "serial_number" field.
 func (_c *EntityCreate) SetSerialNumber(v string) *EntityCreate {
 	_c.mutation.SetSerialNumber(v)
@@ -596,6 +652,22 @@ func (_c *EntityCreate) defaults() {
 		v := entity.DefaultSyncChildEntityLocations
 		_c.mutation.SetSyncChildEntityLocations(v)
 	}
+	if _, ok := _c.mutation.StockMode(); !ok {
+		v := entity.DefaultStockMode
+		_c.mutation.SetStockMode(v)
+	}
+	if _, ok := _c.mutation.StockLevel(); !ok {
+		v := entity.DefaultStockLevel
+		_c.mutation.SetStockLevel(v)
+	}
+	if _, ok := _c.mutation.StockMin(); !ok {
+		v := entity.DefaultStockMin
+		_c.mutation.SetStockMin(v)
+	}
+	if _, ok := _c.mutation.StockTarget(); !ok {
+		v := entity.DefaultStockTarget
+		_c.mutation.SetStockTarget(v)
+	}
 	if _, ok := _c.mutation.LifetimeWarranty(); !ok {
 		v := entity.DefaultLifetimeWarranty
 		_c.mutation.SetLifetimeWarranty(v)
@@ -663,6 +735,28 @@ func (_c *EntityCreate) check() error {
 	}
 	if _, ok := _c.mutation.SyncChildEntityLocations(); !ok {
 		return &ValidationError{Name: "sync_child_entity_locations", err: errors.New(`ent: missing required field "Entity.sync_child_entity_locations"`)}
+	}
+	if _, ok := _c.mutation.StockMode(); !ok {
+		return &ValidationError{Name: "stock_mode", err: errors.New(`ent: missing required field "Entity.stock_mode"`)}
+	}
+	if v, ok := _c.mutation.StockMode(); ok {
+		if err := entity.StockModeValidator(v); err != nil {
+			return &ValidationError{Name: "stock_mode", err: fmt.Errorf(`ent: validator failed for field "Entity.stock_mode": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.StockLevel(); !ok {
+		return &ValidationError{Name: "stock_level", err: errors.New(`ent: missing required field "Entity.stock_level"`)}
+	}
+	if v, ok := _c.mutation.StockLevel(); ok {
+		if err := entity.StockLevelValidator(v); err != nil {
+			return &ValidationError{Name: "stock_level", err: fmt.Errorf(`ent: validator failed for field "Entity.stock_level": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.StockMin(); !ok {
+		return &ValidationError{Name: "stock_min", err: errors.New(`ent: missing required field "Entity.stock_min"`)}
+	}
+	if _, ok := _c.mutation.StockTarget(); !ok {
+		return &ValidationError{Name: "stock_target", err: errors.New(`ent: missing required field "Entity.stock_target"`)}
 	}
 	if v, ok := _c.mutation.SerialNumber(); ok {
 		if err := entity.SerialNumberValidator(v); err != nil {
@@ -785,6 +879,22 @@ func (_c *EntityCreate) createSpec() (*Entity, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.SyncChildEntityLocations(); ok {
 		_spec.SetField(entity.FieldSyncChildEntityLocations, field.TypeBool, value)
 		_node.SyncChildEntityLocations = value
+	}
+	if value, ok := _c.mutation.StockMode(); ok {
+		_spec.SetField(entity.FieldStockMode, field.TypeEnum, value)
+		_node.StockMode = value
+	}
+	if value, ok := _c.mutation.StockLevel(); ok {
+		_spec.SetField(entity.FieldStockLevel, field.TypeInt, value)
+		_node.StockLevel = value
+	}
+	if value, ok := _c.mutation.StockMin(); ok {
+		_spec.SetField(entity.FieldStockMin, field.TypeFloat64, value)
+		_node.StockMin = value
+	}
+	if value, ok := _c.mutation.StockTarget(); ok {
+		_spec.SetField(entity.FieldStockTarget, field.TypeFloat64, value)
+		_node.StockTarget = value
 	}
 	if value, ok := _c.mutation.SerialNumber(); ok {
 		_spec.SetField(entity.FieldSerialNumber, field.TypeString, value)
