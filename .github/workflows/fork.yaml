@@ -1,0 +1,101 @@
+# Eigener Ablauf des Forks, siehe FORK.md.
+#   Push auf mario        -> Tests und Image ghcr.io/hombinator/homebox:sha-<commit>
+#   Tag v0.27.1-mario.1   -> Tests, danach bekommt genau dieses Image die Versionsnummer
+name: Fork
+
+on:
+  push:
+    branches: [mario]
+    tags: ["v*-mario.*"]
+  pull_request:
+    branches: [mario]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/hombinator/homebox
+
+jobs:
+  backend:
+    permissions:
+      contents: read
+      actions: read
+      checks: write
+      pull-requests: write
+    uses: ./.github/workflows/partial-backend.yaml
+
+  frontend:
+    permissions:
+      contents: read
+      actions: read
+      checks: write
+      pull-requests: write
+    uses: ./.github/workflows/partial-frontend.yaml
+
+  e2e:
+    permissions:
+      contents: read
+      actions: read
+      checks: write
+      pull-requests: write
+    uses: ./.github/workflows/e2e-partial.yaml
+
+  image:
+    if: github.ref_type == 'branch' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          fetch-depth: 0
+      - name: Version bestimmen
+        id: v
+        run: |
+          basis=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*')
+          echo "version=${basis}-mario.g${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "zeit=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
+      - uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE }}:sha-${{ steps.v.outputs.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/hombinator/homebox
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.v.outputs.version }}
+            org.opencontainers.image.licenses=AGPL-3.0
+          build-args: |
+            VERSION=${{ steps.v.outputs.version }}
+            COMMIT=${{ github.sha }}
+            BUILD_TIME=${{ steps.v.outputs.zeit }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [backend, frontend, e2e]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
+      - name: Getestetes Image freigeben
+        run: docker buildx imagetools create -t "$IMAGE:${GITHUB_REF_NAME#v}" "$IMAGE:sha-${GITHUB_SHA::7}"

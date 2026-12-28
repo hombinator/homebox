@@ -1,0 +1,39 @@
+# Eigener Fork von Homebox
+
+Hard Fork von [sysadminsmedia/homebox](https://github.com/sysadminsmedia/homebox),
+abgezweigt bei `v0.27.1`. Lizenz bleibt AGPL-3.0. Betrieb: Repo `homelab`,
+`stacks/homebox` und `stacks/homebox-test`.
+
+## Branches
+
+| Branch | Zweck |
+|---|---|
+| `mario` | Hauptbranch, hier wird entwickelt |
+| `main` | unveränderter Stand des Originals, nie direkt ändern |
+
+Es gibt keinen regelmässigen Abgleich. Einzelne Fixes, vor allem für die Sicherheit,
+per `git fetch upstream` und `git cherry-pick -x <commit>` übernehmen.
+
+## Ablauf
+
+1. Eine Änderung pro Branch, Pull Request gegen `mario` in diesem Repo.
+2. Nach dem Merge baut GitHub `ghcr.io/hombinator/homebox:sha-<commit>`.
+3. Diesen Tag in `homelab/stacks/homebox-test` eintragen und mit einer Datenkopie testen.
+4. Nach dem OK: `git tag v0.27.1-mario.1 && git push origin v0.27.1-mario.1`.
+   Laufen die Tests durch, bekommt dasselbe Image die Versionsnummer.
+5. Backup prüfen, Version in `homelab/stacks/homebox` eintragen.
+
+## Regeln
+
+- Datenbankänderungen vorher ankündigen und begründen. Danach führt nur noch das
+  Backup zurück zum Original.
+- Anmeldung und Zugriffsrechte nur anfassen, wenn nötig, mit eigener Prüfung.
+- Die API stabil halten, Homebox Companion hängt daran.
+- `/location/<id>`, `/item/<id>` und `/a/<id>` müssen bleiben, sie stehen auf
+  gedruckten Etiketten.
+- Keine persönlichen Daten und keine Secrets, das Repo ist öffentlich.
+
+## Entscheide
+
+- **2026-12-28:** Hard Fork statt eigener App, weil Homebox das meiste schon kann.
+  Workflows des Originals zum Veröffentlichen entfernt, Images nur für amd64.

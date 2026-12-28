@@ -1,3 +1,6 @@
+> Eigener Fork mit persönlichen Anpassungen, siehe [FORK.md](FORK.md). Das Original ist
+> [sysadminsmedia/homebox](https://github.com/sysadminsmedia/homebox).
+
 <div align="center">
   <img src="/docs/src/assets/lilbox.svg" height="200"/>
 </div>
