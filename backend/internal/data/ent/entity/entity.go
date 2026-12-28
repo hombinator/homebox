@@ -38,6 +38,8 @@ const (
 	FieldAssetID = "asset_id"
 	// FieldSyncChildEntityLocations holds the string denoting the sync_child_entity_locations field in the database.
 	FieldSyncChildEntityLocations = "sync_child_entity_locations"
+	// FieldFloor holds the string denoting the floor field in the database.
+	FieldFloor = "floor"
 	// FieldStockMode holds the string denoting the stock_mode field in the database.
 	FieldStockMode = "stock_mode"
 	// FieldStockLevel holds the string denoting the stock_level field in the database.
@@ -168,6 +170,7 @@ var Columns = []string{
 	FieldArchived,
 	FieldAssetID,
 	FieldSyncChildEntityLocations,
+	FieldFloor,
 	FieldStockMode,
 	FieldStockLevel,
 	FieldStockMin,
@@ -243,6 +246,8 @@ var (
 	DefaultAssetID int64
 	// DefaultSyncChildEntityLocations holds the default value on creation for the "sync_child_entity_locations" field.
 	DefaultSyncChildEntityLocations bool
+	// FloorValidator is a validator for the "floor" field. It is called by the builders before save.
+	FloorValidator func(int) error
 	// DefaultStockLevel holds the default value on creation for the "stock_level" field.
 	DefaultStockLevel int
 	// StockLevelValidator is a validator for the "stock_level" field. It is called by the builders before save.
@@ -361,6 +366,11 @@ func ByAssetID(opts ...sql.OrderTermOption) OrderOption {
 // BySyncChildEntityLocations orders the results by the sync_child_entity_locations field.
 func BySyncChildEntityLocations(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSyncChildEntityLocations, opts...).ToFunc()
+}
+
+// ByFloor orders the results by the floor field.
+func ByFloor(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFloor, opts...).ToFunc()
 }
 
 // ByStockMode orders the results by the stock_mode field.

@@ -2,7 +2,7 @@ import type { Ref } from "vue";
 import type { EntitySummary } from "~/lib/api/types/data-contracts";
 import type { DaisyTheme } from "~~/lib/data/themes";
 
-export type ViewType = "table" | "card";
+export type ViewType = "list" | "card" | "table";
 
 export type DuplicateSettings = {
   copyMaintenance: boolean;
@@ -15,9 +15,11 @@ export type LocationViewPreferences = {
   showDetails: boolean;
   showEmpty: boolean;
   editorAdvancedView: boolean;
-  itemDisplayView: ViewType;
+  itemView: ViewType;
+  groupByLocation: boolean;
+  locationView: "house" | "tree";
   theme: DaisyTheme;
-  itemsPerTablePage: number;
+  itemsPerPage: number;
   tableHeaders?: {
     value: keyof EntitySummary;
     enabled: boolean;
@@ -54,9 +56,11 @@ const DEFAULT_PREFERENCES: LocationViewPreferences = {
   showDetails: true,
   showEmpty: true,
   editorAdvancedView: false,
-  itemDisplayView: "card",
+  itemView: "list",
+  groupByLocation: true,
+  locationView: "house",
   theme: "homebox",
-  itemsPerTablePage: 12,
+  itemsPerPage: 48,
   displayLegacyHeader: false,
   legacyImageFit: false,
   language: null,
@@ -76,7 +80,7 @@ const DEFAULT_PREFERENCES: LocationViewPreferences = {
   measurementSystem: null,
 };
 let syncConfig: PreferenceSyncConfig = {
-  itemDisplayView: false,
+  itemView: false,
   shownMultiTabWarning: false,
 };
 

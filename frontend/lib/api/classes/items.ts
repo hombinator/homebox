@@ -31,6 +31,7 @@ export type ItemsQuery = {
   matchAllTags?: boolean;
   onlyWithoutPhoto?: boolean;
   onlyWithPhoto?: boolean;
+  needsRestock?: boolean;
   q?: string;
   fields?: string[];
 };

@@ -726,7 +726,7 @@
           entityTypeStore.defaultLocationType;
       }
 
-      const locId = locationId.value ? locationId.value : parentItemLocationId;
+      const locId = (params.baseType === "item" && params.locationId) || locationId.value || parentItemLocationId;
 
       if (locId) {
         const found = locations.value.find(l => l.id === locId);

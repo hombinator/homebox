@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { StockState } from "./stock";
-import { changeStock, setStockLevel, stockLevelId, stockPercent } from "./stock";
+import { changeStock, restock, setStockLevel, stepStock, stockLevelId, stockPercent } from "./stock";
 
 const level = (quantity: number, stockLevel = 50): StockState => ({
   quantity,
@@ -56,5 +56,24 @@ describe("stock", () => {
     expect(stockPercent(count(12, 10))).toBe(100);
     expect(stockPercent(count(3))).toBeNull();
     expect(stockPercent(level(0, 100))).toBe(0);
+  });
+
+  test("steps through the levels and opens or adds a unit at the ends", () => {
+    expect(stepStock(level(1, 100), -1)).toEqual({ quantity: 1, stockLevel: 50 });
+    expect(stepStock(level(1, 15), -1)).toEqual({ quantity: 0, stockLevel: 0 });
+    expect(stepStock(level(2, 15), -1)).toEqual({ quantity: 1, stockLevel: 100 });
+    expect(stepStock(level(0, 0), -1)).toBeNull();
+    expect(stepStock(level(0, 0), 1)).toEqual({ quantity: 1, stockLevel: 100 });
+    expect(stepStock(level(1, 15), 1)).toEqual({ quantity: 1, stockLevel: 50 });
+    expect(stepStock(level(1, 100), 1)).toEqual({ quantity: 2 });
+    expect(stepStock(count(3), -1)).toEqual({ quantity: 2 });
+  });
+
+  test("shopping always takes an item off the list", () => {
+    expect(restock({ ...count(3, 10), stockMin: 3 })).toEqual({ quantity: 10 });
+    expect(restock({ ...count(3), stockMin: 3 })).toEqual({ quantity: 4 });
+    expect(restock({ ...level(1, 15), stockMin: 0 })).toEqual({ quantity: 2 });
+    expect(restock({ ...level(1, 15), stockMin: 1 })).toEqual({ quantity: 3 });
+    expect(restock({ ...level(0, 0), stockMin: 0 })).toEqual({ quantity: 1, stockLevel: 100 });
   });
 });

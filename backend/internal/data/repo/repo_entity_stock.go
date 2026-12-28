@@ -1,8 +1,10 @@
 package repo
 
 import (
+	"entgo.io/ent/dialect/sql"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
 // lowStockLevel is the fill level, in percent, at which an opened unit counts
@@ -53,4 +55,28 @@ func needsRestock(e *ent.Entity) bool {
 	default:
 		return false
 	}
+}
+
+// needsRestockPredicate is needsRestock as a query condition.
+func needsRestockPredicate() predicate.Entity {
+	return entity.Or(
+		entity.And(
+			entity.StockModeEQ(entity.StockModeCount),
+			predicate.Entity(sql.FieldsLTE(entity.FieldQuantity, entity.FieldStockMin)),
+		),
+		entity.And(
+			entity.StockModeEQ(entity.StockModeLevel),
+			entity.Or(
+				entity.QuantityLTE(0),
+				entity.And(
+					entity.StockLevelLTE(lowStockLevel),
+					func(s *sql.Selector) {
+						s.Where(sql.P(func(b *sql.Builder) {
+							b.Ident(s.C(entity.FieldQuantity)).WriteString(" - 1 <= ").Ident(s.C(entity.FieldStockMin))
+						}))
+					},
+				),
+			),
+		),
+	)
 }

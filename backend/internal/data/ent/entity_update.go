@@ -199,6 +199,33 @@ func (_u *EntityUpdate) SetNillableSyncChildEntityLocations(v *bool) *EntityUpda
 	return _u
 }
 
+// SetFloor sets the "floor" field.
+func (_u *EntityUpdate) SetFloor(v int) *EntityUpdate {
+	_u.mutation.ResetFloor()
+	_u.mutation.SetFloor(v)
+	return _u
+}
+
+// SetNillableFloor sets the "floor" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableFloor(v *int) *EntityUpdate {
+	if v != nil {
+		_u.SetFloor(*v)
+	}
+	return _u
+}
+
+// AddFloor adds value to the "floor" field.
+func (_u *EntityUpdate) AddFloor(v int) *EntityUpdate {
+	_u.mutation.AddFloor(v)
+	return _u
+}
+
+// ClearFloor clears the value of the "floor" field.
+func (_u *EntityUpdate) ClearFloor() *EntityUpdate {
+	_u.mutation.ClearFloor()
+	return _u
+}
+
 // SetStockMode sets the "stock_mode" field.
 func (_u *EntityUpdate) SetStockMode(v entity.StockMode) *EntityUpdate {
 	_u.mutation.SetStockMode(v)
@@ -909,6 +936,11 @@ func (_u *EntityUpdate) check() error {
 			return &ValidationError{Name: "notes", err: fmt.Errorf(`ent: validator failed for field "Entity.notes": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Floor(); ok {
+		if err := entity.FloorValidator(v); err != nil {
+			return &ValidationError{Name: "floor", err: fmt.Errorf(`ent: validator failed for field "Entity.floor": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.StockMode(); ok {
 		if err := entity.StockModeValidator(v); err != nil {
 			return &ValidationError{Name: "stock_mode", err: fmt.Errorf(`ent: validator failed for field "Entity.stock_mode": %w`, err)}
@@ -1009,6 +1041,15 @@ func (_u *EntityUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.SyncChildEntityLocations(); ok {
 		_spec.SetField(entity.FieldSyncChildEntityLocations, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.Floor(); ok {
+		_spec.SetField(entity.FieldFloor, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedFloor(); ok {
+		_spec.AddField(entity.FieldFloor, field.TypeInt, value)
+	}
+	if _u.mutation.FloorCleared() {
+		_spec.ClearField(entity.FieldFloor, field.TypeInt)
 	}
 	if value, ok := _u.mutation.StockMode(); ok {
 		_spec.SetField(entity.FieldStockMode, field.TypeEnum, value)
@@ -1676,6 +1717,33 @@ func (_u *EntityUpdateOne) SetNillableSyncChildEntityLocations(v *bool) *EntityU
 	if v != nil {
 		_u.SetSyncChildEntityLocations(*v)
 	}
+	return _u
+}
+
+// SetFloor sets the "floor" field.
+func (_u *EntityUpdateOne) SetFloor(v int) *EntityUpdateOne {
+	_u.mutation.ResetFloor()
+	_u.mutation.SetFloor(v)
+	return _u
+}
+
+// SetNillableFloor sets the "floor" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableFloor(v *int) *EntityUpdateOne {
+	if v != nil {
+		_u.SetFloor(*v)
+	}
+	return _u
+}
+
+// AddFloor adds value to the "floor" field.
+func (_u *EntityUpdateOne) AddFloor(v int) *EntityUpdateOne {
+	_u.mutation.AddFloor(v)
+	return _u
+}
+
+// ClearFloor clears the value of the "floor" field.
+func (_u *EntityUpdateOne) ClearFloor() *EntityUpdateOne {
+	_u.mutation.ClearFloor()
 	return _u
 }
 
@@ -2402,6 +2470,11 @@ func (_u *EntityUpdateOne) check() error {
 			return &ValidationError{Name: "notes", err: fmt.Errorf(`ent: validator failed for field "Entity.notes": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Floor(); ok {
+		if err := entity.FloorValidator(v); err != nil {
+			return &ValidationError{Name: "floor", err: fmt.Errorf(`ent: validator failed for field "Entity.floor": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.StockMode(); ok {
 		if err := entity.StockModeValidator(v); err != nil {
 			return &ValidationError{Name: "stock_mode", err: fmt.Errorf(`ent: validator failed for field "Entity.stock_mode": %w`, err)}
@@ -2519,6 +2592,15 @@ func (_u *EntityUpdateOne) sqlSave(ctx context.Context) (_node *Entity, err erro
 	}
 	if value, ok := _u.mutation.SyncChildEntityLocations(); ok {
 		_spec.SetField(entity.FieldSyncChildEntityLocations, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.Floor(); ok {
+		_spec.SetField(entity.FieldFloor, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedFloor(); ok {
+		_spec.AddField(entity.FieldFloor, field.TypeInt, value)
+	}
+	if _u.mutation.FloorCleared() {
+		_spec.ClearField(entity.FieldFloor, field.TypeInt)
 	}
 	if value, ok := _u.mutation.StockMode(); ok {
 		_spec.SetField(entity.FieldStockMode, field.TypeEnum, value)

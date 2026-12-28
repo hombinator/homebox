@@ -37,7 +37,7 @@ export async function login(page: Page): Promise<{ Authorization: string }> {
   await expect(page).toHaveURL("/home");
   // WebKit renders the layout again while the page loads, which detaches its buttons.
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("heading", { name: "Storage Locations" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
 
   return { Authorization: `Bearer ${bare}` };
 }

@@ -28,7 +28,7 @@
     :title="label"
     :class="
       cn(
-        'absolute -right-3 top-[calc(var(--header-height)+0.25rem)] z-20 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md outline-none after:absolute after:-inset-1 transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring',
+        'absolute -right-3 top-[calc(var(--header-height)/2-0.625rem)] z-20 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md outline-none after:absolute after:-inset-1 transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring',
         props.class
       )
     "

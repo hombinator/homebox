@@ -2634,6 +2634,8 @@ type EntityMutation struct {
 	asset_id                    *int64
 	addasset_id                 *int64
 	sync_child_entity_locations *bool
+	floor                       *int
+	addfloor                    *int
 	stock_mode                  *entity.StockMode
 	stock_level                 *int
 	addstock_level              *int
@@ -3266,6 +3268,76 @@ func (m *EntityMutation) OldSyncChildEntityLocations(ctx context.Context) (v boo
 // ResetSyncChildEntityLocations resets all changes to the "sync_child_entity_locations" field.
 func (m *EntityMutation) ResetSyncChildEntityLocations() {
 	m.sync_child_entity_locations = nil
+}
+
+// SetFloor sets the "floor" field.
+func (m *EntityMutation) SetFloor(i int) {
+	m.floor = &i
+	m.addfloor = nil
+}
+
+// Floor returns the value of the "floor" field in the mutation.
+func (m *EntityMutation) Floor() (r int, exists bool) {
+	v := m.floor
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFloor returns the old "floor" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldFloor(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFloor is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFloor requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFloor: %w", err)
+	}
+	return oldValue.Floor, nil
+}
+
+// AddFloor adds i to the "floor" field.
+func (m *EntityMutation) AddFloor(i int) {
+	if m.addfloor != nil {
+		*m.addfloor += i
+	} else {
+		m.addfloor = &i
+	}
+}
+
+// AddedFloor returns the value that was added to the "floor" field in this mutation.
+func (m *EntityMutation) AddedFloor() (r int, exists bool) {
+	v := m.addfloor
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearFloor clears the value of the "floor" field.
+func (m *EntityMutation) ClearFloor() {
+	m.floor = nil
+	m.addfloor = nil
+	m.clearedFields[entity.FieldFloor] = struct{}{}
+}
+
+// FloorCleared returns if the "floor" field was cleared in this mutation.
+func (m *EntityMutation) FloorCleared() bool {
+	_, ok := m.clearedFields[entity.FieldFloor]
+	return ok
+}
+
+// ResetFloor resets all changes to the "floor" field.
+func (m *EntityMutation) ResetFloor() {
+	m.floor = nil
+	m.addfloor = nil
+	delete(m.clearedFields, entity.FieldFloor)
 }
 
 // SetStockMode sets the "stock_mode" field.
@@ -4660,7 +4732,7 @@ func (m *EntityMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EntityMutation) Fields() []string {
-	fields := make([]string, 0, 29)
+	fields := make([]string, 0, 30)
 	if m.created_at != nil {
 		fields = append(fields, entity.FieldCreatedAt)
 	}
@@ -4693,6 +4765,9 @@ func (m *EntityMutation) Fields() []string {
 	}
 	if m.sync_child_entity_locations != nil {
 		fields = append(fields, entity.FieldSyncChildEntityLocations)
+	}
+	if m.floor != nil {
+		fields = append(fields, entity.FieldFloor)
 	}
 	if m.stock_mode != nil {
 		fields = append(fields, entity.FieldStockMode)
@@ -4778,6 +4853,8 @@ func (m *EntityMutation) Field(name string) (ent.Value, bool) {
 		return m.AssetID()
 	case entity.FieldSyncChildEntityLocations:
 		return m.SyncChildEntityLocations()
+	case entity.FieldFloor:
+		return m.Floor()
 	case entity.FieldStockMode:
 		return m.StockMode()
 	case entity.FieldStockLevel:
@@ -4845,6 +4922,8 @@ func (m *EntityMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldAssetID(ctx)
 	case entity.FieldSyncChildEntityLocations:
 		return m.OldSyncChildEntityLocations(ctx)
+	case entity.FieldFloor:
+		return m.OldFloor(ctx)
 	case entity.FieldStockMode:
 		return m.OldStockMode(ctx)
 	case entity.FieldStockLevel:
@@ -4966,6 +5045,13 @@ func (m *EntityMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetSyncChildEntityLocations(v)
+		return nil
+	case entity.FieldFloor:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFloor(v)
 		return nil
 	case entity.FieldStockMode:
 		v, ok := value.(entity.StockMode)
@@ -5107,6 +5193,9 @@ func (m *EntityMutation) AddedFields() []string {
 	if m.addasset_id != nil {
 		fields = append(fields, entity.FieldAssetID)
 	}
+	if m.addfloor != nil {
+		fields = append(fields, entity.FieldFloor)
+	}
 	if m.addstock_level != nil {
 		fields = append(fields, entity.FieldStockLevel)
 	}
@@ -5134,6 +5223,8 @@ func (m *EntityMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedQuantity()
 	case entity.FieldAssetID:
 		return m.AddedAssetID()
+	case entity.FieldFloor:
+		return m.AddedFloor()
 	case entity.FieldStockLevel:
 		return m.AddedStockLevel()
 	case entity.FieldStockMin:
@@ -5166,6 +5257,13 @@ func (m *EntityMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddAssetID(v)
+		return nil
+	case entity.FieldFloor:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFloor(v)
 		return nil
 	case entity.FieldStockLevel:
 		v, ok := value.(int)
@@ -5219,6 +5317,9 @@ func (m *EntityMutation) ClearedFields() []string {
 	if m.FieldCleared(entity.FieldNotes) {
 		fields = append(fields, entity.FieldNotes)
 	}
+	if m.FieldCleared(entity.FieldFloor) {
+		fields = append(fields, entity.FieldFloor)
+	}
 	if m.FieldCleared(entity.FieldSerialNumber) {
 		fields = append(fields, entity.FieldSerialNumber)
 	}
@@ -5271,6 +5372,9 @@ func (m *EntityMutation) ClearField(name string) error {
 		return nil
 	case entity.FieldNotes:
 		m.ClearNotes()
+		return nil
+	case entity.FieldFloor:
+		m.ClearFloor()
 		return nil
 	case entity.FieldSerialNumber:
 		m.ClearSerialNumber()
@@ -5342,6 +5446,9 @@ func (m *EntityMutation) ResetField(name string) error {
 		return nil
 	case entity.FieldSyncChildEntityLocations:
 		m.ResetSyncChildEntityLocations()
+		return nil
+	case entity.FieldFloor:
+		m.ResetFloor()
 		return nil
 	case entity.FieldStockMode:
 		m.ResetStockMode()

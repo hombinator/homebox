@@ -349,7 +349,7 @@ async function login(page: Page) {
   // WebKit re-renders the layout while the post-login home page loads, which
   // detaches the header buttons. Let it settle before the tests click them.
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("heading", { name: "Quick Statistics" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
 }
 
 function scannerDialog(page: Page) {
@@ -514,11 +514,11 @@ test.describe("scanner camera", () => {
   });
 
   test("quick menu scanner entry uses the same single-owner path", async ({ page }) => {
-    await page.getByRole("heading", { name: "Quick Statistics" }).click();
+    await page.getByRole("main").getByRole("heading", { level: 1 }).click();
     await page.keyboard.down("Control");
     await page.keyboard.press("Backquote");
     await page.keyboard.up("Control");
-    await expect(page.getByPlaceholder("Use the number keys to quickly select an action.")).toBeVisible();
+    await expect(page.getByPlaceholder("Item, box, location or action")).toBeVisible();
     await page.getByRole("option", { name: "Scanner", exact: true }).click();
     await expect(scannerDialog(page)).toBeVisible();
     await expectSingleLivePreview(page);

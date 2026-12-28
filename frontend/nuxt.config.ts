@@ -69,7 +69,7 @@ export default defineNuxtConfig({
     },
   },
 
-  css: ["@/assets/css/main.css"],
+  css: ["@fontsource-variable/schibsted-grotesk", "@/assets/css/main.css"],
 
   pwa: {
     workbox: {

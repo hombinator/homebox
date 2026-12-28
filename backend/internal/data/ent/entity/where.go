@@ -111,6 +111,11 @@ func SyncChildEntityLocations(v bool) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldSyncChildEntityLocations, v))
 }
 
+// Floor applies equality check predicate on the "floor" field. It's identical to FloorEQ.
+func Floor(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldFloor, v))
+}
+
 // StockLevel applies equality check predicate on the "stock_level" field. It's identical to StockLevelEQ.
 func StockLevel(v int) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldStockLevel, v))
@@ -674,6 +679,56 @@ func SyncChildEntityLocationsEQ(v bool) predicate.Entity {
 // SyncChildEntityLocationsNEQ applies the NEQ predicate on the "sync_child_entity_locations" field.
 func SyncChildEntityLocationsNEQ(v bool) predicate.Entity {
 	return predicate.Entity(sql.FieldNEQ(FieldSyncChildEntityLocations, v))
+}
+
+// FloorEQ applies the EQ predicate on the "floor" field.
+func FloorEQ(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldFloor, v))
+}
+
+// FloorNEQ applies the NEQ predicate on the "floor" field.
+func FloorNEQ(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldFloor, v))
+}
+
+// FloorIn applies the In predicate on the "floor" field.
+func FloorIn(vs ...int) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldFloor, vs...))
+}
+
+// FloorNotIn applies the NotIn predicate on the "floor" field.
+func FloorNotIn(vs ...int) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldFloor, vs...))
+}
+
+// FloorGT applies the GT predicate on the "floor" field.
+func FloorGT(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldFloor, v))
+}
+
+// FloorGTE applies the GTE predicate on the "floor" field.
+func FloorGTE(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldFloor, v))
+}
+
+// FloorLT applies the LT predicate on the "floor" field.
+func FloorLT(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldFloor, v))
+}
+
+// FloorLTE applies the LTE predicate on the "floor" field.
+func FloorLTE(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldFloor, v))
+}
+
+// FloorIsNil applies the IsNil predicate on the "floor" field.
+func FloorIsNil() predicate.Entity {
+	return predicate.Entity(sql.FieldIsNull(FieldFloor))
+}
+
+// FloorNotNil applies the NotNil predicate on the "floor" field.
+func FloorNotNil() predicate.Entity {
+	return predicate.Entity(sql.FieldNotNull(FieldFloor))
 }
 
 // StockModeEQ applies the EQ predicate on the "stock_mode" field.

@@ -46,6 +46,7 @@
     },
     "components": {
         "app": {
+            "bottom_nav": "Schnellnavigation",
             "create_modal": {
                 "createAndAddAnother": "Verwenden Sie {shiftKey} + {enterKey}, um eine weitere zu erstellen und hinzuzufügen.",
                 "enter": "Eingabe",
@@ -53,7 +54,7 @@
             },
             "import_dialog": {
                 "change_warning": "Das Verhalten beim Importieren mit bestehenden import_refs hat sich geändert. Wenn ein import_ref in der CSV-Datei vorhanden ist, \nwird der Artikel mit den Werten in der CSV-Datei aktualisiert.",
-                "description": "Importieren Sie eine CSV-Datei, die Ihre Artikel, Labels und Lagerorte enthält. Schauen Sie in die Dokumentation für weitere Informationen\nzum erforderlichen Format.",
+                "description": "Importieren Sie eine CSV-Datei, die Ihre Artikel, Labels und Orte enthält. Schauen Sie in die Dokumentation für weitere Informationen\nzum erforderlichen Format.",
                 "title": "CSV-Datei importieren",
                 "toast": {
                     "import_failed": "Import fehlgeschlagen. Bitte versuchen Sie es später erneut.",
@@ -173,12 +174,12 @@
                 }
             },
             "confirm": {
-                "convert_item_to_location": "Die Umwandlung eines Artikel-Typs in einen Lagerort-Typ führt zum Verlust von Feldern bei Objekten, die diesen Typ verwenden. Möchten Sie wirklich fortfahren?",
+                "convert_item_to_location": "Die Umwandlung eines Artikel-Typs in einen Ort-Typ führt zum Verlust von Feldern bei Objekten, die diesen Typ verwenden. Möchten Sie wirklich fortfahren?",
                 "delete_entity_type": "Sind Sie sicher, dass Sie \"{name}\" löschen möchten?"
             },
             "create_dialog": {
                 "button": "Erstellen",
-                "is_container_location_type_label": "Ist ein Container/Lagerort",
+                "is_container_location_type_label": "Ist ein Container/Ort",
                 "name_label": "Name",
                 "title": "Objekttyp erstellen"
             },
@@ -199,7 +200,7 @@
             },
             "update_dialog": {
                 "button": "Aktualisieren",
-                "is_container_location_type_label": "Ist ein Container/Lagerort",
+                "is_container_location_type_label": "Ist ein Container/Ort",
                 "name_label": "Name",
                 "title": "Aktualisiere Objekttyp"
             }
@@ -285,18 +286,25 @@
                 },
                 "selectable": {
                     "card": "Karte",
+                    "clear": "Auswahl aufheben",
                     "items": "Artikel",
+                    "labels": "Etiketten",
+                    "list": "Liste",
+                    "move": "Verschieben",
                     "no_items": "Keine Artikel zum anzeigen",
                     "select_all": "Alles auswählen",
                     "select_card": "Karte auswählen",
+                    "select_named": "{name} auswählen",
                     "select_row": "Zeile auswählen",
-                    "table": "Tabelle"
+                    "selected": "{count} ausgewählt",
+                    "table": "Tabelle",
+                    "view": "Ansicht"
                 },
                 "table": {
                     "dropdown": {
                         "actions": "Aktionen",
-                        "change_location": "Lagerort ändern",
-                        "change_location_success": "Lagerort geändert",
+                        "change_location": "Ort ändern",
+                        "change_location_success": "Ort geändert",
                         "change_tags": "Label ändern",
                         "change_tags_success": "Label geändert",
                         "create_maintenance_item": "Wartungsposten für Artikel erstellen",
@@ -386,7 +394,7 @@
                     "description": "Beschreibung",
                     "item_count": "Anzahl der Gegenstände",
                     "item_url": "Gegenstands-URL",
-                    "location": "Lagerort",
+                    "location": "Ort",
                     "location_url": "Standort URL",
                     "manufacturer": "Hersteller",
                     "model_number": "Modelnummer",
@@ -562,7 +570,7 @@
             },
             "print_dialog": {
                 "copies": "Kopien",
-                "copies_per_location": "Kopien pro Lagerort",
+                "copies_per_location": "Kopien pro Ort",
                 "create_template": "Eine Vorlage erstellen",
                 "download": "Herunterladen",
                 "download_pdf": "PDF herunterladen",
@@ -576,8 +584,8 @@
                 "print_one": "1 Etikette drucken",
                 "select_placeholder": "Vorlage auswählen",
                 "select_template": "Vorlage auswählen",
-                "subtitle_locations_many": "{count} Lagerorte ausgewählt",
-                "subtitle_locations_one": "1 Lagerort ausgewählt",
+                "subtitle_locations_many": "{count} Orte ausgewählt",
+                "subtitle_locations_one": "1 Ort ausgewählt",
                 "template": "Vorlage",
                 "width": "Breite"
             },
@@ -615,10 +623,10 @@
                 "changed": "Der Inhalt hat sich geändert. Bitte nochmals prüfen.",
                 "checking": "Inhalt wird geprüft…",
                 "confirm_move": "Inhalt verschieben und löschen",
-                "contents": "Artikel darin: {items}, Lagerorte darin: {locations}. Was soll damit geschehen?",
+                "contents": "Artikel darin: {items}, Orte darin: {locations}. Was soll damit geschehen?",
                 "delete_contents": "Alles darin ebenfalls löschen",
-                "empty": "Der Lagerort ist leer. Das lässt sich nicht rückgängig machen.",
-                "move_contents": "Inhalt an einen anderen Lagerort verschieben",
+                "empty": "Der Ort ist leer. Das lässt sich nicht rückgängig machen.",
+                "move_contents": "Inhalt an einen anderen Ort verschieben",
                 "title": "{name} löschen?"
             },
             "move_dialog": {
@@ -627,14 +635,14 @@
                 "title": "{name} verschieben"
             },
             "selector": {
-                "clear": "Lagerortauswahl aufheben",
-                "no_location_found": "Kein Lagerort gefunden",
-                "parent_location": "Übergeordneter Lagerort",
-                "search_location": "Lagerorte suchen",
-                "select_location": "Lagerort wählen"
+                "clear": "Ort entfernen",
+                "no_location_found": "Kein Ort gefunden",
+                "parent_location": "Übergeordneter Ort",
+                "search_location": "Orte suchen",
+                "select_location": "Ort wählen"
             },
             "tree": {
-                "no_locations": "Keine Lagerorte verfügbar. Fügen Sie neue Lagerorte über die Schaltfläche `<span class=\"link-primary\">`Erstellen`</span>` hinzu."
+                "no_locations": "Keine Orte verfügbar. Fügen Sie neue Orte über die Schaltfläche `<span class=\"link-primary\">`Erstellen`</span>` hinzu."
             }
         },
         "quick_menu": {
@@ -642,6 +650,19 @@
             "shortcut_hint": "Verwenden Sie die Zifferntasten, um schnell eine Aktion auszuwählen."
         },
         "search": {
+            "dialog": {
+                "all": "Alle Treffer für «{query}» als Liste",
+                "contents": "Inhalt",
+                "create": "Neu: {name}",
+                "key_list": "alle Treffer als Liste",
+                "key_open": "öffnen",
+                "key_select": "wählen",
+                "more": "und {count} weitere",
+                "nothing": "Kein Treffer für «{query}». Prüf die Schreibweise oder erfasse es neu.",
+                "open": "Suchen oder etwas tun",
+                "pages": "Seiten",
+                "placeholder": "Artikel, Box, Ort oder Aktion"
+            },
             "filter": {
                 "search_placeholder": "Suchen…"
             }
@@ -689,7 +710,7 @@
             "form": {
                 "custom_fields": "Benutzerdefinierte Felder",
                 "default_item_values": "Standard Artikelwerte",
-                "default_location": "Standard-Lagerort",
+                "default_location": "Standard-Ort",
                 "default_value": "Standardwert",
                 "field_name": "Name des Feldes",
                 "item_description": "Artikelbeschreibung",
@@ -732,6 +753,7 @@
         "api_failure": "Backend-API-Aufruf fehlgeschlagen: "
     },
     "global": {
+        "actions": "Aktionen",
         "add": "Hinzufügen",
         "archived": "Archiviert",
         "build": "Erstellt: { build }",
@@ -766,8 +788,8 @@
         "items": "Artikel",
         "join_discord": "Discord beitreten",
         "loading": "Wird geladen…",
-        "location": "Lagerort",
-        "locations": "Lagerorte",
+        "location": "Ort",
+        "locations": "Orte",
         "main_navigation": "Hauptnavigation",
         "maintenance": "Wartung",
         "more_actions": "Weitere Aktionen",
@@ -802,12 +824,26 @@
         "yes": "Ja"
     },
     "home": {
+        "all_good": "Alles da",
+        "bought_toast": "{name} ist wieder da",
+        "done": "Erledigt",
+        "due": "fällig {date}",
+        "my_home": "Zuhause",
+        "nothing_due": "In den nächsten 30 Tagen ist nichts fällig.",
+        "nothing_to_buy": "Nichts zu kaufen. Was bald leer ist, erscheint hier.",
+        "nothing_yet": "Noch nichts da. Erfasse deinen ersten Artikel.",
+        "overdue": "überfällig seit {date}",
         "quick_statistics": "Schnelle Statistiken",
         "recently_added": "Kürzlich hinzugefügt",
-        "storage_locations": "Lagerorte",
+        "recently_changed": "Zuletzt geändert",
+        "running_low": "{count, plural, one {1 Ding geht zur Neige} other {# Dinge gehen zur Neige}}",
+        "shopping": "Nachkaufen",
+        "show_all": "Alle anzeigen",
+        "storage_locations": "Orte",
+        "summary": "{items, plural, other {# Artikel}} an {locations, plural, one {1 Ort} other {# Orten}}, Wert {value}",
         "tags": "Tags",
         "total_items": "Gesamtanzahl Artikel",
-        "total_locations": "Gesamtanzahl Lagerorte",
+        "total_locations": "Gesamtanzahl Orte",
         "total_tags": "Anzahl Tags",
         "total_value": "Gesamtwert"
     },
@@ -862,6 +898,7 @@
         "attachment": "Anhang",
         "attachments": "Anhänge",
         "changes_persisted_immediately": "Änderungen an Anhängen werden sofort gespeichert",
+        "clear_filters": "Filter löschen",
         "created_at": "Erstellt um",
         "custom_fields": "Benutzerdefinierte Felder",
         "decrease_quantity": "Menge verringern",
@@ -902,23 +939,26 @@
         "field_selector": "Feldauswahl",
         "field_value": "Feldwert",
         "first": "Erste",
+        "group_by_location": "Nach Ort gruppieren",
         "include_archive": "Archivierte Artikel einschließen",
         "increase_quantity": "Menge erhöhen",
         "insured": "Versichert",
         "invalid_asset_id": "Ungültige Asset-ID",
         "last": "Letzte",
         "lifetime_warranty": "Lebenslange Garantie",
-        "location": "Lagerort",
-        "locations_found": "Boxen und Lagerorte",
+        "location": "Ort",
+        "locations_found": "Boxen und Orte",
         "manual": "Bedienungsanleitung",
         "manuals": "Bedienungsanleitungen",
         "manufacturer": "Hersteller",
         "match_all_tags": "Alle ausgewählten Tags erforderlich",
         "model_number": "Modellnummer",
+        "more_filters": "Mehr Filter",
         "name": "Name",
         "negate_tags": "Tag-Auswahl umkehren",
         "next_page": "Nächste Seite",
         "no_attachments": "Kein Anhang gefunden",
+        "no_location": "Ohne Ort",
         "no_results": "Keine Artikel gefunden",
         "no_saved_searches": "Keine gespeicherten Suchen",
         "notes": "Anmerkungen",
@@ -956,10 +996,13 @@
         "sold_details": "Verkaufsdetails",
         "sold_price": "Verkaufspreis",
         "sold_to": "Verkauft an",
+        "sorting": "Sortierung",
         "stock": {
             "about_percent": "etwa {percent} %",
+            "bought": "Gekauft",
             "count": "Noch {count}",
             "count_of": "{count} von {target}",
+            "less": "Eine Stufe weniger",
             "level": {
                 "empty": "Leer",
                 "full": "Voll",
@@ -977,7 +1020,9 @@
                 "none": "Kein Bestand",
                 "none_hint": "Für Dinge, die bleiben, z. B. ein Staubsauger."
             },
+            "more": "Eine Stufe mehr",
             "next_opened": "Nächste Packung geöffnet, noch {count} in Reserve",
+            "pieces": "{count} Stück",
             "reserve": "{count} in Reserve",
             "restock": "Nachkaufen",
             "target": "Sollmenge (0 = keine)",
@@ -985,8 +1030,8 @@
             "title_for": "Bestand von {name}",
             "used_up": "Aufgebraucht"
         },
-        "sync_child_locations": "Lagerorte von untergeordneten Artikeln synchronisieren",
-        "tip_1": "Lagerort- und Tag-Filter verwenden die 'ODER'-Operation. Wenn mehrere ausgewählt sind, wird\n nur eines für Übereinstimmungen benötigt.",
+        "sync_child_locations": "Orte von untergeordneten Artikeln synchronisieren",
+        "tip_1": "Ort- und Tag-Filter verwenden die 'ODER'-Operation. Wenn mehrere ausgewählt sind, wird\n nur eines für Übereinstimmungen benötigt.",
         "tip_2": "Suchen, die mit '#' beginnen, fragen nach einer Asset-ID (Beispiel '#000-001')",
         "tip_3": "Feldfilter verwenden die 'ODER'-Operation. Wenn mehr als eines ausgewählt ist, wird nur eines\n für eine Übereinstimmung benötigt.",
         "tip_4": "Die Suche durchsucht Namen, Beschreibungen, Serien- und Modellnummern, Hersteller, Notizen, Bezugsquellen, Tag-Namen und Werte benutzerdefinierter Felder. Jedes Wort muss irgendwo vorkommen; setzen Sie Wörter in doppelte Anführungszeichen, um nach einer exakten Wortfolge zu suchen.",
@@ -998,8 +1043,8 @@
             "attachment_too_large": "Anhang zu groß: Die Datei überschreitet das Upload Limit des Servers",
             "attachment_updated": "Anhang aktualisiert",
             "attachment_uploaded": "Anhang hochgeladen",
-            "child_items_location_no_longer_synced": "Die Lagerorte von untergeordneten Artikeln werden nicht mehr mit diesem Artikel synchronisiert.",
-            "child_items_location_synced": "Die Lagerorte von untergeordneten Artikeln wurden mit diesem Artikel synchronisiert",
+            "child_items_location_no_longer_synced": "Die Orte von untergeordneten Artikeln werden nicht mehr mit diesem Artikel synchronisiert.",
+            "child_items_location_synced": "Die Orte von untergeordneten Artikeln wurden mit diesem Artikel synchronisiert",
             "child_location_desync": "Übergeordnetes Element entfernt — das Element befindet sich jetzt direkt am ausgewählten Ort",
             "clipboard_read_failed": "Die Zwischenablage konnte nicht ausgelesen werden — Bitte die Browsereinstellung für Zwischenablagenzugriff prüfen.",
             "error_loading_parent_data": "Beim Versuch, übergeordnete Daten zu laden, ist etwas schief gelaufen",
@@ -1011,7 +1056,7 @@
             "failed_load_item": "Laden des Artikels ist fehlgeschlagen",
             "failed_load_items": "Laden der Artikel ist fehlgeschlagen",
             "failed_save": "Speichern des Artikels ist fehlgeschlagen",
-            "failed_save_no_location": "Speichern des Artikels ist fehlgeschlagen: Es wurde kein Lagerort ausgewählt",
+            "failed_save_no_location": "Speichern des Artikels ist fehlgeschlagen: Es wurde kein Ort ausgewählt",
             "failed_search_items": "Das Suchen der Artikel ist fehlgeschlagen",
             "failed_to_load_asset": "Asset konnte nicht geladen werden",
             "failed_update_attachment": "Aktualisieren des Anhangs ist fehlgeschlagen",
@@ -1023,7 +1068,7 @@
             "saved_search_deleted": "Gespeicherte Suche gelöscht",
             "saved_search_name_required": "Name der gespeicherten Suche ist erforderlich",
             "saved_search_saved": "Suche gespeichert",
-            "sync_child_location": "Das ausgewählte übergeordnete Element synchronisiert die Lagerorte seiner untergeordneten Elemente mit seinen eigenen. Der Lagerort wurde aktualisiert."
+            "sync_child_location": "Das ausgewählte übergeordnete Element synchronisiert die Orte seiner untergeordneten Elemente mit seinen eigenen. Der Ort wurde aktualisiert."
         },
         "updated_at": "Aktualisiert am",
         "warranty": "Gewährleistung",
@@ -1073,28 +1118,54 @@
     "languages.sq-AL": "Albanisch",
     "languages.sr-RS": "Serbisch (Serbien)",
     "locations": {
-        "child_locations": "Unter-Lagerorte",
+        "add_item": "Artikel hinzufügen",
+        "as_house": "Als Haus",
+        "as_list": "Als Liste",
+        "assign_floors": "Stockwerke zuordnen",
+        "assign_hint": "Wähle für jeden Raum ein Stockwerk, dann entsteht dein Haus. Was draussen ist, z. B. ein Gartenhaus, kann ohne bleiben.",
+        "box_count": "{count, plural, one {1 Box} other {# Boxen}}",
+        "child_locations": "Orte darin",
         "collapse_tree": "Baum einklappen",
         "create_container": "{type} erstellen",
+        "elsewhere": "Ohne Stockwerk",
         "empty_container": "Leer",
         "expand_tree": "Baum ausklappen",
-        "filter_containers": "Nach Name, Lagerort oder Inhalt filtern",
+        "filter_containers": "Nach Name, Ort oder Inhalt filtern",
+        "floor": {
+            "attic": "Dachgeschoss",
+            "attic_short": "DG",
+            "basement": "Untergeschoss",
+            "basement_short": "UG",
+            "failed": "Stockwerk konnte nicht geändert werden",
+            "ground": "Erdgeschoss",
+            "ground_short": "EG",
+            "label": "Stockwerk",
+            "lower": "{n}. Untergeschoss",
+            "lower_short": "{n}. UG",
+            "none": "Kein Stockwerk",
+            "upper": "{n}. Obergeschoss",
+            "upper_short": "{n}. OG"
+        },
         "hide_items": "Einträge ausblenden",
-        "location_items_delete_confirm": "Möchten Sie diesen Lagerort und alle darin enthaltenen Artikel wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+        "item_count": "{count, plural, other {# Artikel}}",
+        "location_items_delete_confirm": "Möchten Sie diesen Ort und alle darin enthaltenen Artikel wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
         "loose_items": "Lose Artikel",
-        "new_location": "Neuer Lagerort",
+        "new_location": "Neuer Ort",
         "no_containers": "Nichts gefunden",
-        "no_results": "Keine Lagerorte gefunden",
+        "no_results": "Keine Orte gefunden",
+        "nothing_inside": "Hier liegt noch nichts.",
+        "open_location": "Ort öffnen",
         "show_items": "Einträge einblenden",
+        "summary": "{floors, plural, =0 {} one {1 Stockwerk, } other {# Stockwerke, }}{rooms, plural, one {1 Raum} other {# Räume}}, {boxes, plural, one {1 Box} other {# Boxen}}",
         "toast": {
-            "failed_delete_location": "Lagerort konnte nicht gelöscht werden",
-            "failed_load_location": "Lagerort konnte nicht geladen werden",
-            "failed_update_location": "Lagerort konnte nicht aktualisiert werden",
-            "location_deleted": "Lagerort gelöscht",
-            "location_updated": "Lagerort aktualisiert"
+            "failed_delete_location": "Ort konnte nicht gelöscht werden",
+            "failed_load_location": "Ort konnte nicht geladen werden",
+            "failed_update_location": "Ort konnte nicht aktualisiert werden",
+            "location_deleted": "Ort gelöscht",
+            "location_updated": "Ort aktualisiert"
         },
         "total_items": "Artikel insgesamt: {count}",
-        "update_location": "Lagerort aktualisieren"
+        "update_location": "Ort aktualisieren"
     },
     "maintenance": {
         "filter": {
@@ -1134,18 +1205,20 @@
     "menu": {
         "collection": "Sammlung",
         "collection_options": "Sammlungsoptionen",
-        "create_item": "Artikel / Asset",
-        "create_location": "Lagerort",
+        "create_item": "Artikel",
+        "create_location": "Ort",
         "create_tag": "Tag",
         "group_administration": "Verwaltung",
         "group_inventory": "Inventar",
         "group_organization": "Ordnung",
-        "home": "Home",
+        "home": "Übersicht",
         "label_templates": "Etikettenvorlagen",
-        "locations": "Lagerorte",
+        "locations": "Orte",
         "maintenance": "Wartung",
+        "more": "Mehr",
         "profile": "Profil",
-        "scanner": "Der Scanner",
+        "scan": "Scannen",
+        "scanner": "Scannen",
         "search": "Suche",
         "settings": "Einstellungen",
         "templates": "Vorlagen"
@@ -1280,7 +1353,7 @@
         "ar_mode": "AR Modus",
         "back": "Zurück",
         "child_items": "{count, plural, one {Unterartikel} other {Unterartikel}}",
-        "children": "{count, plural, one {Unterlagerort} other {Unterlagerorte}}",
+        "children": "{count, plural, one {Unterort} other {Unterorte}}",
         "items": "{count, plural, one {Artikel} other {Artikel}}",
         "items_in_location": "{count, plural, one {Artikel} other {Artikel}}",
         "more": "mehr",
@@ -1325,7 +1398,7 @@
             "wipe_inventory": "Lagerbestand löschen",
             "wipe_inventory_button": "Lagerbestand löschen",
             "wipe_inventory_confirm": "Sind Sie sicher, dass Sie Ihr gesamtes Inventar löschen möchten? Dadurch werden alle Elemente gelöscht und können nicht rückgängig gemacht werden.",
-            "wipe_inventory_locations": "Auch alle Lagerorte löschen",
+            "wipe_inventory_locations": "Auch alle Orte löschen",
             "wipe_inventory_maintenance": "Auch alle Wartungen löschen",
             "wipe_inventory_note": "Hinweis: Nur Gruppenbesitzer können diese Aktion ausführen.",
             "wipe_inventory_sub": "Löscht dauerhaft alle Artikel in Ihrem Inventar. Diese Aktion ist irreversibel und entfernt alle Artikeldaten, einschließlich Anhänge und Fotos.",
@@ -1347,7 +1420,7 @@
             "list_empty": "Keine Sicherungen vorhanden.",
             "restore": "Aus Sicherung wiederherstellen",
             "restore_button": "Hochladen & Wiederherstellen",
-            "restore_sub": "Laden Sie eine Backup-ZIP-Datei hoch, um diese Sammlung zu befüllen. Die Sammlung darf noch keine Elemente enthalten – Standard-Lagerorte und -Tags werden im Zuge der Wiederherstellung automatisch gelöscht.",
+            "restore_sub": "Laden Sie eine Backup-ZIP-Datei hoch, um diese Sammlung zu befüllen. Die Sammlung darf noch keine Elemente enthalten – Standard-Orte und -Tags werden im Zuge der Wiederherstellung automatisch gelöscht.",
             "table": {
                 "actions": "Aktionen",
                 "created": "Erstellt",
@@ -1372,7 +1445,7 @@
         "import_export_sub": "Importieren und exportieren Sie Ihren Lagerbestand in und aus einer CSV-Datei. Dies ist nützlich zum migrieren ihres Inventars zu einer neuen Instanz von Homebox.",
         "labels_set": {
             "batch_button": "Stapeldruck",
-            "batch_sub": "Wählen Sie mehrere Elemente oder Lagerorte aus, wähle eine Vorlage und drucke auf ein Etikett, ein PDF oder auf einem Blatt Papier aus."
+            "batch_sub": "Wählen Sie mehrere Elemente oder Orte aus, wähle eine Vorlage und drucke auf ein Etikett, ein PDF oder auf einem Blatt Papier aus."
         },
         "reports": "Berichte",
         "reports_set": {
@@ -1396,7 +1469,7 @@
             "failed_wipe_inventory": "Inventar konnte nicht gelöscht werden.",
             "failed_zero_datetimes": "Datums- und Uhrzeitwerte konnten nicht zurückgesetzt werden.",
             "restore_failed": "Wiederherstellung fehlgeschlagen.",
-            "restore_requires_empty": "Für die Wiederherstellung ist eine Sammlung ohne Elemente erforderlich. Wechseln Sie zu einer neu registrierten Sammlung (Standard-Lagerorte und -Tags sind in Ordnung) und versuchen Sie es erneut.",
+            "restore_requires_empty": "Für die Wiederherstellung ist eine Sammlung ohne Elemente erforderlich. Wechseln Sie zu einer neu registrierten Sammlung (Standard-Orte und -Tags sind in Ordnung) und versuchen Sie es erneut.",
             "restore_started": "Wiederherstellung gestartet — Seite aktualisieren, um die importierten Elemente zu sehen.",
             "wipe_inventory_success": "Lagerbestand erfolgreich gelöscht. { results } Artikel gelöscht."
         }

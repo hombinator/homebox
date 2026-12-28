@@ -205,6 +205,9 @@ definitions:
         description: |-
           Edges holds the relations/edges for other nodes in the graph.
           The values are being populated by the EntityQuery when eager-loading is set.
+      floor:
+        description: Floor holds the value of the "floor" field.
+        type: integer
       id:
         description: ID of the ent.
         type: string
@@ -1548,6 +1551,11 @@ definitions:
         items:
           $ref: '#/definitions/repo.EntityFieldData'
         type: array
+      floor:
+        description: Floor of a location, see EntityFloorUpdate
+        type: integer
+        x-nullable: true
+        x-omitempty: true
       id:
         type: string
       imageId:
@@ -1651,8 +1659,21 @@ definitions:
     type: object
   repo.EntityPatch:
     properties:
+      clearFloor:
+        description: ClearFloor removes the floor and wins over Floor.
+        type: boolean
+        x-nullable: true
+        x-omitempty: true
       entityTypeId:
         type: string
+        x-nullable: true
+        x-omitempty: true
+      floor:
+        description: Floor is 0 for the ground floor, negative below it and 100 for
+          the attic.
+        maximum: 100
+        minimum: -9
+        type: integer
         x-nullable: true
         x-omitempty: true
       id:
@@ -1739,6 +1760,11 @@ definitions:
       entityType:
         allOf:
         - $ref: '#/definitions/repo.EntityTypeSummary'
+        x-nullable: true
+        x-omitempty: true
+      floor:
+        description: Floor of a location, see EntityFloorUpdate
+        type: integer
         x-nullable: true
         x-omitempty: true
       id:
@@ -2067,6 +2093,11 @@ definitions:
         type: boolean
       assetId:
         type: string
+      clearFloor:
+        description: ClearFloor removes the floor and wins over Floor.
+        type: boolean
+        x-nullable: true
+        x-omitempty: true
       description:
         maxLength: 1000
         type: string
@@ -2078,6 +2109,14 @@ definitions:
         items:
           $ref: '#/definitions/repo.EntityFieldData'
         type: array
+      floor:
+        description: Floor is 0 for the ground floor, negative below it and 100 for
+          the attic.
+        maximum: 100
+        minimum: -9
+        type: integer
+        x-nullable: true
+        x-omitempty: true
       id:
         type: string
       insured:

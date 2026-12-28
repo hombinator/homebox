@@ -128,7 +128,7 @@ test.describe("location actions", () => {
 
   test("search lists locations apart from items and deletes them safely", async ({ page }) => {
     const found = page.getByRole("heading", { name: /Boxes and Locations/ });
-    const items = page.getByRole("heading", { name: "Items", exact: true });
+    const items = page.getByRole("checkbox", { name: /^Select / });
     const crate = page.getByRole("link", { name: new RegExp(`${name("Crate")}.*${name("Cable")}`) });
 
     await page.goto(`/search?q=${run}`);
@@ -136,8 +136,8 @@ test.describe("location actions", () => {
     await expect(crate).toBeVisible();
     // The cellar holds no loose items, but it is not empty.
     await expect(page.getByRole("link", { name: new RegExp(`${name("Cellar")} ${name("Crate")}`) })).toBeVisible();
-    await expect(items).toBeVisible();
-    await expect(page.getByText("2 Results")).toBeVisible();
+    await expect(items).toHaveCount(2);
+    await expect(page.getByRole("heading", { name: "Items 2", exact: true })).toBeVisible();
 
     await page.goto(`/search?q=${run}&entityTypeIds=${typeId}`);
     await expect(crate).toBeVisible();
@@ -158,7 +158,7 @@ test.describe("location actions", () => {
   test("lists only items without a search", async ({ page }) => {
     await page.goto("/search");
     const { total } = (await (await page.request.get("/api/v1/entities", { headers })).json()) as { total: number };
-    await expect(page.getByText(new RegExp(`^\\s*${total} Results`))).toBeVisible();
+    await expect(page.getByRole("heading", { name: `Items ${total}`, exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Boxes and Locations/ })).toHaveCount(0);
   });
 });

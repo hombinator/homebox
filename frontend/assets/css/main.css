@@ -5,36 +5,35 @@
 @layer base {
   :root,.homebox {
     --background: 0 0% 100%;
-    --background-accent: 0 0% 81%;
-    --foreground: 0 0% 20%;
-    /* 39% (was 43%): text on primary and primary text on white reach WCAG AA 4.5:1 */
-    --primary: 139 16% 39%;
-    --primary-foreground: 139 100% 89%;
+    --background-accent: 105 10% 92%;
+    --foreground: 94 10% 14%;
+    --primary: 145 18% 35%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 77 8% 17%;
-    --secondary-foreground: 76 18% 83%;
-    --accent: 97 37% 93%;
-    --accent-foreground: 97 31% 19%;
-    --muted: 0 0% 90%;
-    --muted-foreground: 0 0% 20%;
+    --secondary-foreground: 76 18% 90%;
+    --accent: 132 22% 91%;
+    --accent-foreground: 94 10% 14%;
+    --muted: 105 10% 90%;
+    --muted-foreground: 104 6% 35%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 20%;
+    --card-foreground: 94 10% 14%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 20%;
-    --destructive: 0 91% 71%;
-    --destructive-foreground: 0 100% 14%;
-    --input: 0 0% 81%;
-    --border: 0 0% 81%;
-    --ring: 139 16% 43%;
-    --sidebar-background: 0 0% 90%;
-    --sidebar-foreground: 0 0% 20%;
-    --sidebar-primary: 139 16% 39%;
-    --sidebar-primary-foreground: 139 100% 89%;
-    --sidebar-accent: 0 0% 81%;
-    --sidebar-accent-foreground: 0 0% 20%;
-    --sidebar-border: 0 0% 81%;
-    --sidebar-ring: 0 0% 81%;
+    --popover-foreground: 94 10% 14%;
+    --destructive: 8 59% 43%;
+    --destructive-foreground: 0 0% 100%;
+    --input: 105 10% 80%;
+    --border: 105 10% 84%;
+    --ring: 145 18% 35%;
+    --sidebar-background: 105 10% 92%;
+    --sidebar-foreground: 94 10% 14%;
+    --sidebar-primary: 145 18% 35%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 108 10% 86%;
+    --sidebar-accent-foreground: 94 10% 14%;
+    --sidebar-border: 105 10% 84%;
+    --sidebar-ring: 145 18% 35%;
 
-    --radius: 0.5rem;
+    --radius: 0.625rem;
 }
 
   /*
@@ -1053,7 +1052,11 @@
 
 :root {
   --header-height: 4rem;
-  --header-height-mobile: 7rem;
+}
+
+/* Ground around the house on the locations page; other themes use their muted colour. */
+.theme-homebox {
+  --earth: 49 14% 81%;
 }
 
 /* Non-scoped styles for regular text */

@@ -48,9 +48,9 @@ test.describe("template default boolean flags", () => {
     const templateName = `e2e-flags-${Date.now()}`;
 
     await page.goto("/templates");
-    await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
+    await page.locator("#main-content").getByRole("button", { name: "Create", exact: true }).click();
 
-    const createDialog = page.getByRole("dialog");
+    const createDialog = page.getByRole("dialog", { name: /template/i });
     await expect(createDialog).toBeVisible();
     await createDialog.getByLabel("Template Name").fill(templateName);
 
@@ -85,7 +85,7 @@ test.describe("template default boolean flags", () => {
     await expect(detailValue(page, "Lifetime Warranty")).toHaveText("Yes");
 
     await page.getByRole("button", { name: "Edit", exact: true }).click();
-    const editDialog = page.getByRole("dialog");
+    const editDialog = page.getByRole("dialog", { name: /template/i });
     await expect(editDialog).toBeVisible();
 
     const editInsured = editDialog.locator("#editInsured");

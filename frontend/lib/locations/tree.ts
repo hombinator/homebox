@@ -26,3 +26,17 @@ export function descendants(node: TreeItem): TreeItem[] {
 export function countItems(node: TreeItem): number {
   return (node.children ?? []).reduce((sum, child) => sum + (child.type === "location" ? countItems(child) : 1), 0);
 }
+
+/** Every location by id, with the way that leads to it, itself included. */
+export function locationPaths(nodes: TreeItem[]): Map<string, TreeItem[]> {
+  const paths = new Map<string, TreeItem[]>();
+  function walk(children: TreeItem[], path: TreeItem[]) {
+    for (const node of children) {
+      if (node.type !== "location") continue;
+      paths.set(node.id, [...path, node]);
+      walk(node.children ?? [], [...path, node]);
+    }
+  }
+  walk(nodes, []);
+  return paths;
+}

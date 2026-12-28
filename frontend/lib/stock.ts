@@ -62,3 +62,27 @@ export function stockPercent(item: StockState): number | null {
   }
   return item.stockTarget > 0 ? Math.min(100, Math.round((item.quantity / item.stockTarget) * 100)) : null;
 }
+
+/** One step less or more: single units, or the next fill level. Returns null if there is nothing to change. */
+export function stepStock(item: StockState, direction: 1 | -1): StockChange | null {
+  if (item.stockMode !== "level" || item.quantity <= 0) {
+    return changeStock(item, direction);
+  }
+  // The levels are sorted from full to empty.
+  const next = STOCK_LEVELS.findIndex(level => level.id === stockLevelId(item)) - direction;
+  return next < 0
+    ? changeStock(item, 1)
+    : setStockLevel(item, STOCK_LEVELS[Math.min(next, STOCK_LEVELS.length - 1)]!.value);
+}
+
+/** What is there after shopping: the target quantity, or at least enough to be off the list again. */
+export function restock(item: StockState & Pick<EntitySummary, "stockMin">): StockChange {
+  if (item.stockMode !== "level") {
+    return { quantity: Math.max(item.stockTarget, item.stockMin + 1, item.quantity) };
+  }
+  if (item.quantity <= 0) {
+    return { quantity: Math.max(1, item.stockTarget), stockLevel: 100 };
+  }
+  // The opened unit stays as it is, new ones go to the reserve.
+  return { quantity: Math.max(item.stockTarget, item.stockMin + 2, item.quantity) };
+}

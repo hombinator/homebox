@@ -53,6 +53,14 @@ func (Entity) Fields() []ent.Field {
 		field.Bool("sync_child_entity_locations").
 			Default(false),
 
+		// Floor a location is on: 0 is the ground floor, negative numbers are
+		// below it, 100 is the attic. Unset if it isn't known or outside.
+		field.Int("floor").
+			Optional().
+			Nillable().
+			Min(-9).
+			Max(100),
+
 		// ------------------------------------
 		// stock
 		field.Enum("stock_mode").

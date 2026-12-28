@@ -73,6 +73,7 @@ type (
 		NegateTags       bool    `json:"negateTags"`
 		OnlyWithoutPhoto bool    `json:"onlyWithoutPhoto"`
 		OnlyWithPhoto    bool    `json:"onlyWithPhoto"`
+		NeedsRestock     bool    `json:"needsRestock"` // when true, only entities at or below their restock threshold
 		IncludeArchived  bool    `json:"includeArchived"`
 		FilterChildren   bool    `json:"filterChildren"` // when true, only return root entities (no parent)
 	}
@@ -116,6 +117,7 @@ type (
 
 	EntityUpdate struct {
 		EntityStockUpdate
+		EntityFloorUpdate
 		WarrantyExpires types.Date `json:"warrantyExpires"`
 		// Purchase
 		PurchaseDate types.Date `json:"purchaseDate"`
@@ -156,6 +158,7 @@ type (
 
 	EntityPatch struct {
 		EntityStockUpdate
+		EntityFloorUpdate
 		ID           uuid.UUID   `json:"id"`
 		Quantity     *float64    `json:"quantity,omitempty" extensions:"x-nullable,x-omitempty"`
 		ImportRef    *string     `json:"-"                  extensions:"x-nullable,x-omitempty"`
@@ -184,6 +187,9 @@ type (
 		StockTarget float64 `json:"stockTarget"`
 		// NeedsRestock is derived from the stock fields and the quantity.
 		NeedsRestock bool `json:"needsRestock"`
+
+		// Floor of a location, see EntityFloorUpdate
+		Floor *int `json:"floor,omitempty" extensions:"x-nullable,x-omitempty"`
 
 		PurchasePrice float64 `json:"purchasePrice"`
 
@@ -314,6 +320,7 @@ func mapEntitySummary(e *ent.Entity) EntitySummary {
 		StockMin:     e.StockMin,
 		StockTarget:  e.StockTarget,
 		NeedsRestock: needsRestock(e),
+		Floor:        e.Floor,
 
 		// Edges
 		Parent:     parent,
@@ -955,6 +962,10 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 					),
 				)),
 			)
+		}
+
+		if q.NeedsRestock {
+			andPredicates = append(andPredicates, needsRestockPredicate())
 		}
 
 		if q.OnlyWithPhoto {
@@ -1985,6 +1996,7 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 		SetAssetID(int64(data.AssetID)).
 		SetSyncChildEntityLocations(data.SyncChildEntityLocations)
 	applyStockUpdate(q, data.EntityStockUpdate)
+	applyFloorUpdate(q, data.EntityFloorUpdate)
 
 	// Date fields are nullable. Writing types.Date{}.Time() would persist
 	// the 0001-01-01 sentinel that ZeroOutTimeFields then has to chase —
@@ -2298,6 +2310,7 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 	}
 
 	applyStockUpdate(q, data.EntityStockUpdate)
+	applyFloorUpdate(q, data.EntityFloorUpdate)
 
 	switch {
 	case data.LocationID != uuid.Nil:
@@ -2708,7 +2721,8 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 		SetStockMode(entity.StockMode(originalEntity.StockMode)).
 		SetStockLevel(originalEntity.StockLevel).
 		SetStockMin(originalEntity.StockMin).
-		SetStockTarget(originalEntity.StockTarget)
+		SetStockTarget(originalEntity.StockTarget).
+		SetNillableFloor(originalEntity.Floor)
 
 	// Skip Set on zero dates so the duplicate's nullable date columns end up
 	// NULL rather than the 0001-01-01 sentinel.

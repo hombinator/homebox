@@ -41,7 +41,7 @@ export async function useFormatCurrency() {
   return (value: number | string) => fmtCurrency(value, cache.currency, getLocaleCode());
 }
 
-export type DateTimeFormat = "relative" | "long" | "short" | "human";
+export type DateTimeFormat = "relative" | "ago" | "long" | "short" | "human";
 export type DateTimeType = "date" | "time" | "datetime";
 
 export function getLocaleCode() {
@@ -86,6 +86,10 @@ export function fmtDate(
 
   if (fmt === "relative") {
     return `${formatDistance(dt, new Date(), { ...localeOptions, addSuffix: true })} (${fmtDate(dt, "short", "date")})`;
+  }
+
+  if (fmt === "ago") {
+    return formatDistance(dt, new Date(), { ...localeOptions, addSuffix: true });
   }
 
   if (type === "time") {

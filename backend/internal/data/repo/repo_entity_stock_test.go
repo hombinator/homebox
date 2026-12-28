@@ -81,3 +81,42 @@ func TestEntityRepository_Stock(t *testing.T) {
 	assert.Equal(t, "level", duplicate.StockMode)
 	assert.InDelta(t, 4.0, duplicate.StockTarget, 0)
 }
+
+// The query condition has to agree with needsRestock.
+func TestEntityRepository_QueryNeedsRestock(t *testing.T) {
+	ctx := context.Background()
+	entities := useEntities(t, 6)
+
+	var want []uuid.UUID
+	for i, stock := range []struct {
+		mode              string
+		quantity, minimum float64
+		level             int
+	}{
+		{"none", 0, 5, 0},
+		{"count", 4, 3, 100},
+		{"count", 3, 3, 100},
+		{"level", 2, 0, 15},
+		{"level", 2, 1, 15},
+		{"level", 0, 0, 100},
+	} {
+		id := entities[i].ID
+		require.NoError(t, tRepos.Entities.Patch(ctx, tGroup.ID, id, EntityPatch{
+			ID:       id,
+			Quantity: &stock.quantity,
+			EntityStockUpdate: EntityStockUpdate{
+				StockMode: &stock.mode, StockLevel: &stock.level, StockMin: &stock.minimum,
+			},
+		}))
+		got, err := tRepos.Entities.GetOneByGroup(ctx, tGroup.ID, id)
+		require.NoError(t, err)
+		if got.NeedsRestock {
+			want = append(want, id)
+		}
+	}
+	require.Len(t, want, 3)
+
+	result, err := tRepos.Entities.QueryByGroup(ctx, tGroup.ID, EntityQuery{NeedsRestock: true})
+	require.NoError(t, err)
+	assert.ElementsMatch(t, want, lo.Map(result.Items, func(e EntitySummary, _ int) uuid.UUID { return e.ID }))
+}

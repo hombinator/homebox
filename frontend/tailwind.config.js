@@ -43,7 +43,11 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["Schibsted Grotesk Variable", "ui-sans-serif", "system-ui", "sans-serif"],
+      },
       colors: {
+        earth: "hsl(var(--earth, var(--muted)))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

@@ -173,6 +173,20 @@ func (_c *EntityCreate) SetNillableSyncChildEntityLocations(v *bool) *EntityCrea
 	return _c
 }
 
+// SetFloor sets the "floor" field.
+func (_c *EntityCreate) SetFloor(v int) *EntityCreate {
+	_c.mutation.SetFloor(v)
+	return _c
+}
+
+// SetNillableFloor sets the "floor" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableFloor(v *int) *EntityCreate {
+	if v != nil {
+		_c.SetFloor(*v)
+	}
+	return _c
+}
+
 // SetStockMode sets the "stock_mode" field.
 func (_c *EntityCreate) SetStockMode(v entity.StockMode) *EntityCreate {
 	_c.mutation.SetStockMode(v)
@@ -736,6 +750,11 @@ func (_c *EntityCreate) check() error {
 	if _, ok := _c.mutation.SyncChildEntityLocations(); !ok {
 		return &ValidationError{Name: "sync_child_entity_locations", err: errors.New(`ent: missing required field "Entity.sync_child_entity_locations"`)}
 	}
+	if v, ok := _c.mutation.Floor(); ok {
+		if err := entity.FloorValidator(v); err != nil {
+			return &ValidationError{Name: "floor", err: fmt.Errorf(`ent: validator failed for field "Entity.floor": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.StockMode(); !ok {
 		return &ValidationError{Name: "stock_mode", err: errors.New(`ent: missing required field "Entity.stock_mode"`)}
 	}
@@ -879,6 +898,10 @@ func (_c *EntityCreate) createSpec() (*Entity, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.SyncChildEntityLocations(); ok {
 		_spec.SetField(entity.FieldSyncChildEntityLocations, field.TypeBool, value)
 		_node.SyncChildEntityLocations = value
+	}
+	if value, ok := _c.mutation.Floor(); ok {
+		_spec.SetField(entity.FieldFloor, field.TypeInt, value)
+		_node.Floor = &value
 	}
 	if value, ok := _c.mutation.StockMode(); ok {
 		_spec.SetField(entity.FieldStockMode, field.TypeEnum, value)

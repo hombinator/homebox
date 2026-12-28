@@ -19,7 +19,7 @@
         class="h-9 px-1"
         :variant="activeLevel === level.id ? 'default' : 'outline'"
         :aria-pressed="activeLevel === level.id"
-        @click="save(setStockLevel(current, level.value), level.id === 'empty')"
+        @click="save(setStockLevel(current, level.value))"
       >
         {{ $t(`items.stock.level.${level.id}`) }}
       </Button>
@@ -51,63 +51,18 @@
 </template>
 
 <script setup lang="ts">
-  import { useI18n } from "vue-i18n";
-  import type { EntityOut, EntityPatch, EntitySummary } from "~~/lib/api/types/data-contracts";
-  import type { StockChange } from "~~/lib/stock";
-  import { STOCK_LEVELS, changeStock, setStockLevel, stockLevelId, stockPercent, stockReserve } from "~~/lib/stock";
+  import type { EntityOut, EntitySummary } from "~~/lib/api/types/data-contracts";
+  import { STOCK_LEVELS, changeStock, setStockLevel, stockReserve } from "~~/lib/stock";
   import MdiMinus from "~icons/mdi/minus";
   import MdiPlus from "~icons/mdi/plus";
   import { Badge } from "@/components/ui/badge";
   import { Button } from "@/components/ui/button";
-  import { toast } from "@/components/ui/sonner";
 
   const props = defineProps<{ item: EntityOut | EntitySummary; wide?: boolean }>();
   const emit = defineEmits<{ updated: [item: EntityOut] }>();
 
-  const { t } = useI18n();
-  const api = useUserApi();
-
-  // Lists reload on their own a moment later, so show the new values right away.
-  const current = ref<EntityOut | EntitySummary>(props.item);
-  watch(
+  const { current, percent, activeLevel, summary, save } = useStock(
     () => props.item,
-    item => (current.value = item)
+    item => emit("updated", item)
   );
-
-  const percent = computed(() => stockPercent(current.value));
-  const activeLevel = computed(() => stockLevelId(current.value));
-
-  const summary = computed(() => {
-    const { stockMode, quantity, stockTarget } = current.value;
-    if (stockMode === "level") {
-      return quantity > 0
-        ? `${t(`items.stock.level.${activeLevel.value}`)}, ${t("items.stock.about_percent", { percent: percent.value })}`
-        : t("items.stock.used_up");
-    }
-    return stockTarget > 0
-      ? t("items.stock.count_of", { count: quantity, target: stockTarget })
-      : t("items.stock.count", { count: quantity });
-  });
-
-  const saving = ref(false);
-
-  async function save(change: StockChange | null, usedUp = false) {
-    // Each change builds on the last saved one.
-    if (!change || saving.value) {
-      return;
-    }
-    saving.value = true;
-    const { data, error } = await api.items.patch(current.value.id, { id: current.value.id, ...change } as EntityPatch);
-    saving.value = false;
-
-    if (error) {
-      toast.error(t("items.toast.failed_adjust_quantity"));
-      return;
-    }
-    current.value = data;
-    emit("updated", data);
-    if (usedUp && data.quantity > 0) {
-      toast.success(t("items.stock.next_opened", { count: stockReserve(data) }));
-    }
-  }
 </script>

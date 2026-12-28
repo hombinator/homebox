@@ -24,13 +24,13 @@
     <TagCreateModal />
     <LabelTemplatePrintDialog />
     <ItemBarcodeModal />
-    <AppQuickMenuModal :actions="quickMenuActions" />
+    <AppSearchDialog :create="createActions" :pages="pageLinks" />
     <AppScannerModal />
     <CollectionCreateModal />
     <CollectionJoinModal />
     <CollectionInviteCreateModal />
     <SidebarProvider :default-open="sidebarState">
-      <Sidebar collapsible="icon" :mobile-title="$t('global.main_navigation')">
+      <Sidebar class="z-[25]" collapsible="icon" :mobile-title="$t('global.main_navigation')">
         <!--
           The whole navigation scrolls as one. Only the menu used to scroll, so on
           short screens (phones in landscape) the header took almost all the
@@ -40,65 +40,17 @@
           :aria-label="$t('global.main_navigation')"
           class="flex size-full min-h-0 flex-col overflow-y-auto overscroll-contain [scrollbar-width:thin]"
         >
-          <SidebarHeader class="items-center">
-            <SidebarGroupLabel class="text-sm group-data-[collapsible=icon]:hidden">{{
-              $t("global.welcome", { username: username })
-            }}</SidebarGroupLabel>
-            <!-- The logo is decoration; skip it where height is scarce. -->
+          <SidebarHeader>
             <NuxtLink
-              class="group-data-[collapsible=icon]:hidden [@media(max-height:560px)]:hidden"
+              class="flex h-12 items-center gap-2 rounded-md px-2 text-xl font-bold tracking-tight group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
               to="/home"
               :aria-label="$t('menu.home')"
             >
-              <div class="flex size-16 items-center justify-center rounded-full bg-background-accent p-3">
-                <AppLogo aria-hidden="true" />
-              </div>
+              <AppLogo class="size-7 shrink-0" aria-hidden="true" />
+              <span class="group-data-[collapsible=icon]:hidden">HomeBox</span>
             </NuxtLink>
 
             <CollectionSelector />
-
-            <DropdownMenu>
-              <DropdownMenuTrigger as-child>
-                <SidebarMenuButton
-                  class="flex justify-center bg-primary text-primary-foreground drop-shadow-md hover:bg-primary/90 active:bg-primary/90 active:text-primary-foreground group-data-[collapsible=icon]:justify-start"
-                  :tooltip="$t('global.create')"
-                  hotkey="Shortcut: Ctrl+`"
-                >
-                  <MdiPlus />
-                  <span>
-                    {{ $t("global.create") }}
-                  </span>
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent class="z-40 min-w-[var(--reka-dropdown-menu-trigger-width)]">
-                <DropdownMenuItem
-                  v-for="btn in dropdown"
-                  :key="btn.id"
-                  class="group cursor-pointer text-lg"
-                  @click="
-                    () => {
-                      if (btn.dialogId === DialogID.CreateEntity) {
-                        if (btn.id == 0)
-                          // create item
-                          openDialog(btn.dialogId, { params: { baseType: 'item' } });
-                        else if (btn.id == 1)
-                          // create location
-                          openDialog(btn.dialogId, { params: { baseType: 'location' } });
-                      } else {
-                        openDialog(btn.dialogId as NoParamDialogIDs);
-                      }
-                    }
-                  "
-                >
-                  {{ btn.name.value }}
-                  <Shortcut
-                    v-if="btn.shortcut"
-                    class="invisible ml-auto group-hover:visible"
-                    :keys="btn.shortcut.replace('Shift', '⇧').split('+')"
-                  />
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
           </SidebarHeader>
 
           <SidebarContent class="flex-none overflow-visible">
@@ -110,7 +62,7 @@
                     <SidebarMenuLink
                       :href="n.to"
                       :class="{
-                        'bg-accent text-accent-foreground': n.active,
+                        [ACTIVE_LINK]: n.active,
                         'text-nowrap': typeof locale === 'string' && locale.startsWith('zh-'),
                       }"
                       :tooltip="n.name"
@@ -126,7 +78,7 @@
                         <SidebarMenuLink
                           :href="n.to"
                           :class="{
-                            'bg-accent text-accent-foreground': n.active,
+                            [ACTIVE_LINK]: n.active,
                             'text-nowrap': typeof locale === 'string' && locale.startsWith('zh-'),
                           }"
                           :tooltip="n.name"
@@ -154,7 +106,7 @@
                             <SidebarMenuLink
                               :href="c.to"
                               :class="{
-                                'bg-accent text-accent-foreground': c.active,
+                                [ACTIVE_LINK]: c.active,
                                 'text-nowrap': typeof locale === 'string' && locale.startsWith('zh-'),
                                 'h-10 md:h-8': true,
                               }"
@@ -168,34 +120,16 @@
                     </SidebarMenuItem>
                   </Collapsible>
                 </template>
-
-                <!-- makes scanner accessible easily if using legacy header -->
-                <SidebarMenuItem v-if="i === 0 && preferences.displayLegacyHeader">
-                  <SidebarMenuButton
-                    :class="{
-                      'text-nowrap': typeof locale === 'string' && locale.startsWith('zh-'),
-                    }"
-                    :tooltip="$t('menu.scanner')"
-                    @click.prevent="openDialog(DialogID.Scanner)"
-                  >
-                    <MdiQrcodeScan />
-                    <span>{{ $t("menu.scanner") }}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
               </SidebarMenu>
             </SidebarGroup>
           </SidebarContent>
 
           <SidebarFooter class="mt-auto">
-            <SidebarMenuButton
-              class="flex justify-center group-data-[collapsible=icon]:justify-start group-data-[collapsible=icon]:bg-destructive group-data-[collapsible=icon]:text-destructive-foreground group-data-[collapsible=icon]:shadow-sm group-data-[collapsible=icon]:hover:bg-destructive/90"
-              :tooltip="$t('global.sign_out')"
-              data-testid="logout-button"
-              @click="logout"
-            >
+            <SidebarMenuButton :tooltip="$t('global.sign_out')" data-testid="logout-button" @click="logout">
               <MdiLogout />
               <span>
                 {{ $t("global.sign_out") }}
+                <span class="text-muted-foreground">({{ username }})</span>
               </span>
             </SidebarMenuButton>
           </SidebarFooter>
@@ -207,43 +141,56 @@
            sticky header, with the menu button, would scroll away. -->
       <SidebarInset class="min-h-dvh max-w-full overflow-clip bg-background-accent">
         <div class="relative flex h-full flex-col justify-center">
-          <div v-if="preferences.displayLegacyHeader">
-            <AppHeaderDecor class="-mt-10 hidden lg:block" aria-hidden="true" />
-            <SidebarTrigger class="absolute left-2 top-2 hidden lg:flex" variant="default" />
-          </div>
-          <!-- IMPORTANT: if you change the height of this div, alter the top value in the item edit page-->
-          <header
-            class="sticky top-0 z-20 flex h-[var(--header-height-mobile)] translate-y-[-0.5px] flex-col bg-secondary p-2 shadow-md sm:h-[var(--header-height)] sm:flex-row"
-            :class="{
-              'lg:hidden': preferences.displayLegacyHeader,
-            }"
-          >
-            <div class="flex h-1/2 items-center gap-2 sm:h-auto">
-              <SidebarTrigger variant="default" />
-              <NuxtLink to="/home" :aria-label="$t('menu.home')">
-                <AppHeaderText class="h-6" aria-hidden="true" />
-              </NuxtLink>
-            </div>
-            <div class="sm:grow" />
-            <div class="flex h-1/2 grow items-center justify-end gap-2 sm:h-auto">
-              <Input
-                v-model:model-value="search"
-                class="h-9 grow sm:max-w-sm"
-                :placeholder="$t('global.search')"
-                :aria-label="$t('global.search')"
-                type="search"
-                @keyup.enter="triggerSearch"
-              />
-              <div>
-                <Button size="icon" :aria-label="$t('global.search')" @click="triggerSearch">
-                  <MdiMagnify aria-hidden="true" />
-                </Button>
-              </div>
-              <div>
-                <Button size="icon" :aria-label="$t('menu.scanner')" @click="openDialog(DialogID.Scanner)">
-                  <MdiQrcodeScan aria-hidden="true" />
-                </Button>
-              </div>
+          <AppHeaderDecor v-if="preferences.displayLegacyHeader" class="-mt-10 hidden lg:block" aria-hidden="true" />
+          <!-- The edit pages stick their save button below this, see --header-height. -->
+          <header class="sticky top-0 z-20 bg-background-accent/90 backdrop-blur print:hidden">
+            <div class="container mx-auto flex h-[var(--header-height)] max-w-7xl items-center gap-2 px-4">
+              <button
+                type="button"
+                class="flex h-11 min-w-0 grow items-center gap-2.5 rounded-lg border bg-card px-3 text-left text-muted-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:max-w-xl"
+                aria-haspopup="dialog"
+                :aria-keyshortcuts="isMac ? 'Meta+K' : 'Control+K'"
+                @click="openDialog(DialogID.QuickMenu)"
+              >
+                <MdiMagnify class="size-5 shrink-0" aria-hidden="true" />
+                <span class="grow truncate">{{ $t("components.search.dialog.open") }}</span>
+                <Shortcut
+                  class="hidden md:flex"
+                  size="sm"
+                  :keys="isMac ? ['⌘', 'K'] : ['Ctrl', 'K']"
+                  aria-hidden="true"
+                />
+              </button>
+              <div class="hidden grow md:block" />
+              <Button
+                variant="outline"
+                class="hidden h-11 bg-card md:inline-flex"
+                :aria-label="$t('menu.scanner')"
+                @click="openDialog(DialogID.Scanner)"
+              >
+                <MdiQrcodeScan aria-hidden="true" />
+                <span class="hidden lg:inline">{{ $t("menu.scan") }}</span>
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <Button class="h-11 px-3 md:px-4" :aria-label="$t('global.create')">
+                    <MdiPlus aria-hidden="true" />
+                    <span class="hidden md:inline">{{ $t("global.create") }}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent class="z-40 min-w-48" align="end">
+                  <DropdownMenuItem
+                    v-for="action in createActions"
+                    :key="action.id"
+                    class="min-h-10 cursor-pointer text-base"
+                    @click="action.run"
+                  >
+                    <component :is="action.icon" class="mr-2 size-5" aria-hidden="true" />
+                    {{ action.text }}
+                    <Shortcut class="ml-auto hidden md:flex" size="sm" :keys="action.shortcut" aria-hidden="true" />
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </header>
 
@@ -253,8 +200,8 @@
           </div>
           <div class="grow" />
 
-          <footer v-if="status" class="bottom-0 w-full pb-4 text-center">
-            <p class="text-center text-sm">
+          <footer v-if="status" class="w-full pb-24 text-center md:pb-4">
+            <p class="text-center text-sm text-muted-foreground">
               <span
                 v-html="
                   DOMPurify.sanitize(
@@ -271,6 +218,7 @@
           </footer>
         </div>
       </SidebarInset>
+      <AppBottomNav />
     </SidebarProvider>
   </div>
 </template>
@@ -282,19 +230,19 @@
   import { useLocationStore } from "~~/stores/locations";
   import { useEntityTypeStore } from "~~/stores/entityTypes";
 
-  import MdiHome from "~icons/mdi/home";
-  import MdiMapMarker from "~icons/mdi/map-marker";
+  import MdiHome from "~icons/mdi/home-outline";
+  import MdiMapMarker from "~icons/mdi/map-marker-outline";
   import MdiPackageVariant from "~icons/mdi/package-variant";
-  import MdiPrinter from "~icons/mdi/printer";
-  import MdiTag from "~icons/mdi/tag";
-  import MdiTagMultiple from "~icons/mdi/tag-multiple";
+  import MdiPrinter from "~icons/mdi/printer-outline";
+  import MdiTag from "~icons/mdi/tag-outline";
+  import MdiTagMultiple from "~icons/mdi/tag-multiple-outline";
   import MdiMagnify from "~icons/mdi/magnify";
   import MdiQrcodeScan from "~icons/mdi/qrcode-scan";
-  import MdiCog from "~icons/mdi/cog";
-  import MdiWrench from "~icons/mdi/wrench";
+  import MdiCog from "~icons/mdi/cog-outline";
+  import MdiWrench from "~icons/mdi/wrench-outline";
   import MdiPlus from "~icons/mdi/plus";
   import MdiLogout from "~icons/mdi/logout";
-  import MdiFileDocumentMultiple from "~icons/mdi/file-document-multiple";
+  import MdiFileDocumentMultiple from "~icons/mdi/file-document-multiple-outline";
   import MdiChevronRight from "~icons/mdi/chevron-right";
 
   import {
@@ -313,7 +261,6 @@
     SidebarMenuLink,
     SidebarProvider,
     SidebarRail,
-    SidebarTrigger,
   } from "@/components/ui/sidebar";
   import {
     DropdownMenu,
@@ -327,9 +274,8 @@
   import { getIconComponent } from "~/lib/icons";
   import LocationMoveDialog from "~/components/Location/MoveDialog.vue";
   import LocationDeleteDialog from "~/components/Location/DeleteDialog.vue";
-  import { Input } from "~/components/ui/input";
   import { Button } from "~/components/ui/button";
-  import { DialogID, type NoParamDialogIDs } from "~/components/ui/dialog-provider/utils";
+  import { DialogID } from "~/components/ui/dialog-provider/utils";
   import ModalConfirm from "~/components/ModalConfirm.vue";
   import OutdatedModal from "~/components/App/OutdatedModal.vue";
   import EntityCreateModal from "~/components/Entity/CreateModal.vue";
@@ -337,11 +283,11 @@
   import TagCreateModal from "~/components/Tag/CreateModal.vue";
   import LabelTemplatePrintDialog from "~/components/LabelTemplate/PrintDialog.vue";
   import ItemBarcodeModal from "~/components/Item/BarcodeModal.vue";
-  import AppQuickMenuModal from "~/components/App/QuickMenuModal.vue";
+  import AppBottomNav from "~/components/App/BottomNav.vue";
+  import AppSearchDialog from "~/components/App/SearchDialog.vue";
   import AppScannerModal from "~/components/App/ScannerModal.vue";
   import AppLogo from "~/components/App/Logo.vue";
   import AppHeaderDecor from "~/components/App/HeaderDecor.vue";
-  import AppHeaderText from "~/components/App/HeaderText.vue";
   import CollectionSelector from "~/components/Collection/Selector.vue";
   import CollectionCreateModal from "~/components/Collection/CreateModal.vue";
   import CollectionJoinModal from "~/components/Collection/JoinModal.vue";
@@ -372,55 +318,40 @@
     return data;
   });
 
-  const search = ref("");
-
-  const triggerSearch = () => {
-    if (search.value) {
-      navigateTo({
-        path: "/search",
-        query: { q: search.value },
-      });
-      search.value = "";
-      // remove focus from input
-      if (document.activeElement && "blur" in document.activeElement) {
-        (document.activeElement as HTMLElement).blur();
-      }
-    }
-  };
+  const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
 
   // Preload currency format
   useFormatCurrency();
 
-  type DropdownItem = {
-    id: number;
-    name: ComputedRef<string>;
-    shortcut: string;
-    dialogId: DialogID;
-  };
-
-  const dropdown: DropdownItem[] = [
+  const createActions = computed(() => [
     {
-      id: 0,
-      name: computed(() => t("menu.create_item")),
-      shortcut: "Shift+1",
-      dialogId: DialogID.CreateEntity,
+      id: "create-item",
+      shortcut: ["⇧", "1"],
+      text: t("menu.create_item"),
+      icon: MdiTag,
+      run: () => openDialog(DialogID.CreateEntity, { params: { baseType: "item" } }),
     },
     {
-      id: 1,
-      name: computed(() => t("menu.create_location")),
-      shortcut: "Shift+2",
-      dialogId: DialogID.CreateEntity,
+      id: "create-location",
+      shortcut: ["⇧", "2"],
+      text: t("menu.create_location"),
+      icon: MdiMapMarker,
+      run: () => openDialog(DialogID.CreateEntity, { params: { baseType: "location" } }),
     },
     {
-      id: 2,
-      name: computed(() => t("menu.create_tag")),
-      shortcut: "Shift+3",
-      dialogId: DialogID.CreateTag,
+      id: "create-tag",
+      shortcut: ["⇧", "3"],
+      text: t("menu.create_tag"),
+      icon: MdiTagMultiple,
+      run: () => openDialog(DialogID.CreateTag),
     },
-  ];
+  ]);
 
   const route = useRoute();
   const router = useRouter();
+
+  const ACTIVE_LINK =
+    "bg-secondary text-secondary-foreground hover:bg-secondary hover:text-secondary-foreground active:bg-secondary active:text-secondary-foreground";
 
   type NavLink = { name: string; to: string; active: boolean };
   type NavItem = NavLink & { id: string; icon: Component; collapsible?: (NavLink & { id: string })[] };
@@ -478,22 +409,13 @@
     },
   ]);
 
-  const quickMenuActions = computed(() => [
-    ...dropdown.map(v => ({
-      text: v.name.value,
-      dialogId: v.dialogId,
-      shortcut: v.shortcut.split("+")[1] as string,
-      id: v.id,
-      type: "create" as const,
-    })),
-    ...navGroups.value
-      .flatMap(group => group.items.flatMap(item => item.collapsible ?? [item]))
-      .map(link => ({
-        text: link.name,
-        href: link.to,
-        type: "navigate" as const,
-      })),
-  ]);
+  const pageLinks = computed(() =>
+    navGroups.value
+      .flatMap(group =>
+        group.items.flatMap(item => (item.collapsible ?? [item]).map(link => ({ ...link, icon: item.icon })))
+      )
+      .map(link => ({ id: `page-${link.id}`, text: link.name, icon: link.icon, run: () => void navigateTo(link.to) }))
+  );
 
   const tagStore = useTagStore();
   tagStore.ensureAllTagsFetched();

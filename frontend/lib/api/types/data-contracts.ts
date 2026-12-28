@@ -221,6 +221,8 @@ export interface EntEntity {
    * The values are being populated by the EntityQuery when eager-loading is set.
    */
   edges: EntEntityEdges;
+  /** Floor holds the value of the "floor" field. */
+  floor: number;
   /** ID of the ent. */
   id: string;
   /** ImportRef holds the value of the "import_ref" field. */
@@ -1029,6 +1031,8 @@ export interface EntityOut {
   description: string;
   entityType?: EntityTypeSummary | null;
   fields: EntityFieldData[];
+  /** Floor of a location, see EntityFloorUpdate */
+  floor?: number | null;
   id: string;
   imageId?: string | null;
   insured: boolean;
@@ -1082,7 +1086,15 @@ export interface EntityOut {
 }
 
 export interface EntityPatch {
+  /** ClearFloor removes the floor and wins over Floor. */
+  clearFloor?: boolean | null;
   entityTypeId?: string | null;
+  /**
+   * Floor is 0 for the ground floor, negative below it and 100 for the attic.
+   * @min -9
+   * @max 100
+   */
+  floor?: number | null;
   id: string;
   locationId?: string | null;
   parentId?: string | null;
@@ -1125,6 +1137,8 @@ export interface EntitySummary {
   createdAt: Date | string;
   description: string;
   entityType?: EntityTypeSummary | null;
+  /** Floor of a location, see EntityFloorUpdate */
+  floor?: number | null;
   id: string;
   imageId?: string | null;
   insured: boolean;
@@ -1294,10 +1308,18 @@ export interface EntityTypeUpdate {
 export interface EntityUpdate {
   archived: boolean;
   assetId: string;
+  /** ClearFloor removes the floor and wins over Floor. */
+  clearFloor?: boolean | null;
   /** @maxLength 1000 */
   description: string;
   entityTypeId?: string | null;
   fields: EntityFieldData[];
+  /**
+   * Floor is 0 for the ground floor, negative below it and 100 for the attic.
+   * @min -9
+   * @max 100
+   */
+  floor?: number | null;
   id: string;
   insured: boolean;
   /** Warranty */

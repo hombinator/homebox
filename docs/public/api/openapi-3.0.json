@@ -4578,6 +4578,10 @@
                             }
                         ]
                     },
+                    "floor": {
+                        "description": "Floor holds the value of the \"floor\" field.",
+                        "type": "integer"
+                    },
                     "id": {
                         "description": "ID of the ent.",
                         "type": "string"
@@ -6493,6 +6497,12 @@
                             "$ref": "#/components/schemas/repo.EntityFieldData"
                         }
                     },
+                    "floor": {
+                        "description": "Floor of a location, see EntityFloorUpdate",
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "id": {
                         "type": "string"
                     },
@@ -6635,8 +6645,22 @@
             "repo.EntityPatch": {
                 "type": "object",
                 "properties": {
+                    "clearFloor": {
+                        "description": "ClearFloor removes the floor and wins over Floor.",
+                        "type": "boolean",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "entityTypeId": {
                         "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "floor": {
+                        "description": "Floor is 0 for the ground floor, negative below it and 100 for the attic.",
+                        "type": "integer",
+                        "maximum": 100,
+                        "minimum": -9,
                         "x-omitempty": true,
                         "nullable": true
                     },
@@ -6748,6 +6772,12 @@
                                 "$ref": "#/components/schemas/repo.EntityTypeSummary"
                             }
                         ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "floor": {
+                        "description": "Floor of a location, see EntityFloorUpdate",
+                        "type": "integer",
                         "x-omitempty": true,
                         "nullable": true
                     },
@@ -7213,6 +7243,12 @@
                     "assetId": {
                         "type": "string"
                     },
+                    "clearFloor": {
+                        "description": "ClearFloor removes the floor and wins over Floor.",
+                        "type": "boolean",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "description": {
                         "type": "string",
                         "maxLength": 1000
@@ -7227,6 +7263,14 @@
                         "items": {
                             "$ref": "#/components/schemas/repo.EntityFieldData"
                         }
+                    },
+                    "floor": {
+                        "description": "Floor is 0 for the ground floor, negative below it and 100 for the attic.",
+                        "type": "integer",
+                        "maximum": 100,
+                        "minimum": -9,
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "id": {
                         "type": "string"

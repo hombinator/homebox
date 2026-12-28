@@ -1,7 +1,7 @@
 <template>
   <Popover>
     <PopoverTrigger as-child>
-      <Button size="sm" variant="outline" class="group/filter">
+      <Button size="sm" :variant="selected.length > 0 ? 'secondary' : 'outline'" class="group/filter h-9">
         {{ label }} {{ len }}
         <MdiChevronDown class="transition-transform group-data-[state=open]/filter:rotate-180" />
       </Button>

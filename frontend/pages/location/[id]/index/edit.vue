@@ -23,6 +23,7 @@
   import FormTextArea from "~/components/Form/TextArea.vue";
   import MarkdownEditor from "~/components/Form/MarkdownEditor.vue";
   import FormCheckbox from "~/components/Form/Checkbox.vue";
+  import LocationFloorSelect from "~/components/Location/FloorSelect.vue";
   import LocationSelector from "~/components/Location/Selector.vue";
   import TagSelector from "~/components/Tag/Selector.vue";
   import BaseCard from "@/components/Base/Card.vue";
@@ -103,6 +104,8 @@
       // Date-only fields stay as YYYY-MM-DD strings via the spread above.
       syncChildEntityLocations: item.value.syncChildEntityLocations,
       entityTypeId: item.value.entityType!.id,
+      // Absent keeps the floor, so removing it has to be said.
+      clearFloor: item.value.floor == null,
     };
 
     const { error } = await api.items.update(locationId.value, payload);
@@ -373,14 +376,7 @@
     </Dialog>
 
     <section class="relative">
-      <div
-        class="sticky z-10 my-4 flex items-center justify-between gap-2"
-        :class="{
-          'top-[calc(var(--header-height-mobile)+0.25rem)] sm:top-[calc(var(--header-height)+0.25rem)]':
-            !preferences.displayLegacyHeader,
-          'top-1': preferences.displayLegacyHeader,
-        }"
-      >
+      <div class="sticky top-[calc(var(--header-height)+0.25rem)] z-10 my-4 flex items-center justify-between gap-2">
         <TooltipProvider :delay-duration="0">
           <Tooltip>
             <TooltipTrigger as-child>
@@ -411,6 +407,10 @@
                 :selected-entity-type="item.entityType?.id"
                 @entity-type-changed="id => (item.entityType = entityTypeStore.findById(id))"
               />
+            </div>
+            <div class="flex flex-col gap-1">
+              <Label for="floor" class="px-1">{{ $t("locations.floor.label") }}</Label>
+              <LocationFloorSelect id="floor" v-model="item.floor" />
             </div>
           </div>
 
