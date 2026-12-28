@@ -16,6 +16,10 @@
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
   import BaseContainer from "@/components/Base/Container.vue";
   import SearchFilter from "~/components/Search/Filter.vue";
+  import { Badge } from "@/components/ui/badge";
+  import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
+  import LocationContainerCard from "~/components/Location/ContainerCard.vue";
+  import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
   import type { LocationQueryRaw } from "vue-router";
 
@@ -37,6 +41,14 @@
   const loading = useMinLoader(500);
   const items = ref<EntitySummary[]>([]);
   const total = ref(0);
+
+  // Boxes and other locations are listed apart from the items.
+  const LOCATIONS_SHOWN = 12;
+  const foundLocations = ref<EntitySummary[]>([]);
+  const totalLocations = ref(0);
+  const showAllLocations = ref(false);
+  const locationContents = ref(new Map<string, string[]>());
+  const loadContentNames = useContentNames();
 
   // Using useRouteQuery directly has two downsides
   // 1. It persists the default value in the query string
@@ -166,13 +178,26 @@
   const locIDs = computed(() => selectedLocations.value.map(l => l.id));
   const tagIDs = computed(() => selectedTags.value.map(l => l.id));
   const entityTypeIDs = computed(() => selectedEntityTypes.value.map(t => t.id));
-  const effectiveEntityTypeIDs = computed(() => {
-    if (entityTypeIDs.value.length > 0) {
-      return entityTypeIDs.value;
-    }
 
-    return entityTypes.value.map(t => t.id);
+  const selectedItemTypeIDs = computed(() => selectedEntityTypes.value.filter(t => !t.isLocation).map(t => t.id));
+  const locationTypeIDs = computed(() => {
+    const types = selectedEntityTypes.value.length > 0 ? selectedEntityTypes.value : entityTypes.value;
+    return types.filter(t => t.isLocation).map(t => t.id);
   });
+
+  // Only locations were asked for, so there is no point in looking for items.
+  const locationsOnly = computed(() => entityTypeIDs.value.length > 0 && selectedItemTypeIDs.value.length === 0);
+
+  // Without any search or filter this page is the list of all items.
+  const searchesLocations = computed(
+    () =>
+      locationTypeIDs.value.length > 0 &&
+      (entityTypeIDs.value.length > 0 ||
+        !!query.value ||
+        tagIDs.value.length > 0 ||
+        locIDs.value.length > 0 ||
+        fieldTuples.value.some(([name, value]) => name && value))
+  );
 
   function parseAssetIDString(d: string) {
     d = d.replace(/"/g, "").replace(/-/g, "");
@@ -291,10 +316,15 @@
     return data;
   }
 
+  // Counts searches, so a slow, older response never replaces a newer one.
+  let latestSearch = 0;
+
   async function search() {
     if (searchLocked.value) {
       return;
     }
+
+    const current = ++latestSearch;
 
     loading.value = true;
 
@@ -345,22 +375,47 @@
 
     await router.push({ query: push_query as LocationQueryRaw });
 
-    const { data, error } = await api.items.getAll({
+    const filters = {
       q: query.value || "",
       parentIds: locIDs.value,
-      entityTypeIds: effectiveEntityTypeIDs.value,
       tags: tagIDs.value,
       negateTags: negateTags.value,
       matchAllTags: matchAllTags.value,
       onlyWithoutPhoto: onlyWithoutPhoto.value,
       onlyWithPhoto: onlyWithPhoto.value,
       includeArchived: includeArchived.value,
-      page: page.value,
-      pageSize: pageSize.value,
       orderBy: orderBy.value,
       orderDirection: orderDirection.value,
       fields,
-    });
+    };
+
+    const [{ data, error }, locationResult] = await Promise.all([
+      locationsOnly.value
+        ? { data: { items: [], total: 0 }, error: false }
+        : // Without types the server returns everything that is not a location.
+          api.items.getAll({
+            ...filters,
+            entityTypeIds: selectedItemTypeIDs.value,
+            page: page.value,
+            pageSize: pageSize.value,
+          }),
+      searchesLocations.value
+        ? api.items.getAll({
+            ...filters,
+            entityTypeIds: locationTypeIDs.value,
+            ...(showAllLocations.value ? {} : { page: 1, pageSize: LOCATIONS_SHOWN }),
+          })
+        : null,
+    ]);
+    if (current !== latestSearch) return;
+
+    const locationsFound = locationResult && !locationResult.error ? locationResult.data : { items: [], total: 0 };
+    const contents = await loadContentNames(locationsFound.items.map(location => location.id));
+    if (current !== latestSearch) return;
+
+    foundLocations.value = locationsFound.items;
+    totalLocations.value = locationsFound.total;
+    locationContents.value = contents;
 
     function resetItems() {
       page.value = Math.max(1, page.value - 1);
@@ -369,7 +424,7 @@
       items.value = [];
     }
 
-    if (error) {
+    if (error || locationResult?.error) {
       resetItems();
       toast.error(t("items.toast.failed_search_items"));
       return;
@@ -390,6 +445,20 @@
   watchDebounced([page, pageSize, query, selectedTags, selectedLocations, selectedEntityTypes], search, {
     debounce: 250,
     maxWait: 1000,
+  });
+
+  watch([query, selectedTags, selectedLocations, selectedEntityTypes], () => {
+    showAllLocations.value = false;
+  });
+
+  function showMoreLocations() {
+    showAllLocations.value = true;
+    void search();
+  }
+
+  // Locations can be moved, copied or deleted right from their cards.
+  onServerEvent(ServerEvent.EntityMutation, () => {
+    void search();
   });
 
   async function submit() {
@@ -669,9 +738,30 @@
       </div>
     </div>
 
-    <section>
+    <section v-if="foundLocations.length > 0" class="mb-6 mt-2">
+      <BaseSectionHeader>
+        <span class="flex items-center gap-2">
+          {{ $t("items.locations_found") }}
+          <Badge>{{ totalLocations }}</Badge>
+        </span>
+      </BaseSectionHeader>
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <LocationContainerCard
+          v-for="location in foundLocations"
+          :key="location.id"
+          :container="location"
+          :contents="locationContents.get(location.id) ?? []"
+          show-parent
+        />
+      </div>
+      <Button v-if="totalLocations > foundLocations.length" class="mt-2" variant="outline" @click="showMoreLocations">
+        {{ $t("items.show_all_locations", { count: totalLocations }) }}
+      </Button>
+    </section>
+
+    <section v-if="!locationsOnly && (items.length > 0 || foundLocations.length === 0)">
       <ItemViewSelectable
-        :title="$t('global.results')"
+        :title="$t('global.items')"
         :items="items"
         :location-flat-tree="locationFlatTree"
         :pagination="pagination"

@@ -23,6 +23,7 @@
   const api = useUserApi();
   const route = useRoute();
   const entityTypeStore = useEntityTypeStore();
+  const loadContentNames = useContentNames();
 
   const typeId = computed(() => route.params.id as string);
   const type = computed(() => entityTypeStore.containerTypes.find(candidate => candidate.id === typeId.value) ?? null);
@@ -35,23 +36,23 @@
   const { data, refresh } = useAsyncData(
     () => typeId.value + "_containers",
     async () => {
-      const empty = { containers: [] as EntitySummary[], items: [] as EntitySummary[] };
       const containers = await api.items.getAll({ entityTypeIds: [typeId.value] });
       if (containers.error) {
         toast.error(t("locations.toast.failed_load_location"));
-        return empty;
+        return { containers: [] as EntitySummary[], contents: new Map<string, string[]>() };
       }
-      if (containers.data.items.length === 0) return empty;
 
-      const items = await api.items.getAll({ parentIds: containers.data.items.map(container => container.id) });
-      return { containers: containers.data.items, items: items.error ? [] : items.data.items };
+      return {
+        containers: containers.data.items,
+        contents: await loadContentNames(containers.data.items.map(container => container.id)),
+      };
     },
     { watch: [typeId] }
   );
 
   onServerEvent(ServerEvent.EntityMutation, () => refresh());
 
-  const contents = computed(() => groupNamesByLocation(data.value?.items ?? []));
+  const contents = computed(() => data.value?.contents ?? new Map<string, string[]>());
 
   const visible = computed(() => {
     const query = search.value.trim().toLowerCase();

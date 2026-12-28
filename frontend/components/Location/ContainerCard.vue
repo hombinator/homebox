@@ -12,7 +12,7 @@
             : { backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }
         "
       >
-        <component :is="getIconComponent(container.entityType?.icon, MdiPackageVariant)" class="size-5" />
+        <component :is="getIconComponent(container.entityType?.icon, fallbackIcon)" class="size-5" />
       </div>
       <div class="min-w-0 grow">
         <h3 class="font-medium">{{ container.name }}</h3>
@@ -36,12 +36,19 @@
   import LocationActionsMenu from "~/components/Location/ActionsMenu.vue";
   import { getIconComponent } from "~/lib/icons";
   import { getContrastTextColor } from "~/lib/utils";
+  import { useEntityTypeStore } from "~~/stores/entityTypes";
 
-  defineProps<{
+  const props = defineProps<{
     container: EntitySummary;
     /** Names of what is directly inside. */
     contents: string[];
     /** Also show where the container is. */
     showParent?: boolean;
   }>();
+
+  // Plain locations look the same here as in the menu and the tree.
+  const entityTypeStore = useEntityTypeStore();
+  const fallbackIcon = computed(() =>
+    props.container.entityType?.id === entityTypeStore.defaultLocationType?.id ? MdiMapMarker : MdiPackageVariant
+  );
 </script>
