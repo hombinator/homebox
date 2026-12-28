@@ -11,7 +11,7 @@
     {
       "label": "Backend",
       "type": "shell",
-      "command": "docker compose -f compose.dev.yml up --watch",
+      "command": "./dev/backend.sh",
       "isBackground": true,
       "presentation": { "group": "dev", "panel": "dedicated" },
       "problemMatcher": []
@@ -19,8 +19,7 @@
     {
       "label": "Frontend",
       "type": "shell",
-      "command": "pnpm install --frozen-lockfile && pnpm dev",
-      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "command": "./dev/frontend.sh",
       "isBackground": true,
       "presentation": { "group": "dev", "panel": "dedicated" },
       "problemMatcher": []

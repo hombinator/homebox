@@ -32,8 +32,7 @@ In VS Code den Ordner öffnen, **Cmd+Shift+B**, dann <http://localhost:3000>. An
 - Backend (`backend/`): startet bei jeder Änderung neu, dauert ein paar Sekunden.
 - Daten liegen in `backend/.data`, nur Beispiele. Zurücksetzen mit dem Task
   *Dev-Daten zurücksetzen*, vorher den Dev-Modus beenden.
-- Ohne VS Code: `docker compose -f compose.dev.yml up --watch` und in `frontend/`
-  `pnpm dev`.
+- Ohne VS Code: `./dev/backend.sh` und `./dev/frontend.sh` in zwei Terminals.
 
 ## Regeln
 
@@ -54,3 +53,5 @@ In VS Code den Ordner öffnen, **Cmd+Shift+B**, dann <http://localhost:3000>. An
   komplett übernommen, wegen Etiketten-Vorlagen sowie Farben und Symbolen für Typen.
   Einzeln übernehmen ging nicht sinnvoll, viele spätere Korrekturen hängen daran. Die
   Datenbank bekommt dabei nur neue Tabellen und Spalten.
+- **2026-12-28:** Dev-Container des Originals entfernt, er verträgt sich nicht mit dem
+  Dev-Modus (kein Docker, falsche Pakete für den Mac).
