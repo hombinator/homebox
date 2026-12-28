@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/samber/lo"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -183,6 +184,10 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 	ctx, span := entityServiceTracer().Start(ctx, "service.EntityService.CsvImport",
 		trace.WithAttributes(attribute.String("group.id", gid.String())))
 	defer span.End()
+
+	// A single entry in the history for the whole file.
+	recordCtx := ctx
+	ctx = repo.WithoutHistory(ctx)
 
 	_, readSpan := entityServiceTracer().Start(ctx, "service.EntityService.CsvImport.readCsv")
 	sheet := reporting.IOSheet{}
@@ -479,6 +484,7 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 		return 0, err
 	}
 
+	svc.repo.Entities.RecordBulk(recordCtx, gid, entityevent.KindImported, finished)
 	importSpan.SetAttributes(attribute.Int("rows.imported.count", finished))
 	span.SetAttributes(attribute.Int("rows.imported.count", finished))
 	return finished, nil

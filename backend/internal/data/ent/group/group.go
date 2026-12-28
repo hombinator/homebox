@@ -41,6 +41,8 @@ const (
 	EdgeExports = "exports"
 	// EdgeLabelTemplates holds the string denoting the label_templates edge name in mutations.
 	EdgeLabelTemplates = "label_templates"
+	// EdgeEntityEvents holds the string denoting the entity_events edge name in mutations.
+	EdgeEntityEvents = "entity_events"
 	// EdgeUserGroups holds the string denoting the user_groups edge name in mutations.
 	EdgeUserGroups = "user_groups"
 	// Table holds the table name of the group in the database.
@@ -106,6 +108,13 @@ const (
 	LabelTemplatesInverseTable = "label_templates"
 	// LabelTemplatesColumn is the table column denoting the label_templates relation/edge.
 	LabelTemplatesColumn = "group_label_templates"
+	// EntityEventsTable is the table that holds the entity_events relation/edge.
+	EntityEventsTable = "entity_events"
+	// EntityEventsInverseTable is the table name for the EntityEvent entity.
+	// It exists in this package in order to avoid circular dependency with the "entityevent" package.
+	EntityEventsInverseTable = "entity_events"
+	// EntityEventsColumn is the table column denoting the entity_events relation/edge.
+	EntityEventsColumn = "group_id"
 	// UserGroupsTable is the table that holds the user_groups relation/edge.
 	UserGroupsTable = "user_groups"
 	// UserGroupsInverseTable is the table name for the UserGroup entity.
@@ -309,6 +318,20 @@ func ByLabelTemplates(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByEntityEventsCount orders the results by entity_events count.
+func ByEntityEventsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newEntityEventsStep(), opts...)
+	}
+}
+
+// ByEntityEvents orders the results by entity_events terms.
+func ByEntityEvents(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newEntityEventsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByUserGroupsCount orders the results by user_groups count.
 func ByUserGroupsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -383,6 +406,13 @@ func newLabelTemplatesStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(LabelTemplatesInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, LabelTemplatesTable, LabelTemplatesColumn),
+	)
+}
+func newEntityEventsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(EntityEventsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, EntityEventsTable, EntityEventsColumn),
 	)
 }
 func newUserGroupsStep() *sqlgraph.Step {

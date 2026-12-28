@@ -20,7 +20,7 @@
       variant="outline"
       class="size-9 shrink-0"
       :aria-label="$t(isLevel ? 'items.stock.less' : 'items.decrease_quantity')"
-      @click="save(stepStock(current, -1))"
+      @click="save(stock => stepStock(stock, -1))"
     >
       <MdiMinus class="size-4" />
     </Button>
@@ -29,7 +29,7 @@
       variant="outline"
       class="size-9 shrink-0"
       :aria-label="$t(isLevel ? 'items.stock.more' : 'items.increase_quantity')"
-      @click="save(stepStock(current, 1))"
+      @click="save(stock => stepStock(stock, 1))"
     >
       <MdiPlus class="size-4" />
     </Button>

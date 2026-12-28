@@ -231,6 +231,7 @@
   import { useEntityTypeStore } from "~~/stores/entityTypes";
 
   import MdiHome from "~icons/mdi/home-outline";
+  import MdiHistory from "~icons/mdi/history";
   import MdiMapMarker from "~icons/mdi/map-marker-outline";
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import MdiPrinter from "~icons/mdi/printer-outline";
@@ -383,6 +384,7 @@
           navItem(type.id, getIconComponent(type.icon, MdiPackageVariant), type.name, `/containers/${type.id}`)
         ),
         navItem("locations", MdiMapMarker, t("menu.locations"), "/locations"),
+        navItem("history", MdiHistory, t("menu.history"), "/history"),
       ],
     },
     {

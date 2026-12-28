@@ -1,7 +1,7 @@
 import { useI18n } from "vue-i18n";
 import { toast } from "@/components/ui/sonner";
 import type { EntityOut, EntityPatch, EntitySummary } from "~~/lib/api/types/data-contracts";
-import type { StockChange } from "~~/lib/stock";
+import type { StockChange, StockState } from "~~/lib/stock";
 import { stockLevelId, stockPercent, stockReserve } from "~~/lib/stock";
 
 /** The stock of an item in words and numbers, and a way to change it. */
@@ -39,22 +39,32 @@ export function useStock(item: () => EntityOut | EntitySummary, onUpdated: (item
   });
 
   const saving = ref(false);
+  let last: Promise<unknown> = Promise.resolve();
 
-  /** Resolves to true once the change is saved. */
-  async function save(change: StockChange | null): Promise<boolean> {
-    // Each change builds on the last saved one.
-    if (!change || saving.value) {
+  /**
+   * Saves what the function makes of the current stock, one after the other so
+   * that quick taps all count. Resolves to true once it is saved.
+   */
+  function save(change: (item: StockState) => StockChange | null): Promise<boolean> {
+    const result = last.then(() => saveNow(change(current.value)));
+    last = result;
+    return result;
+  }
+
+  async function saveNow(change: StockChange | null): Promise<boolean> {
+    if (!change) {
       return false;
     }
     saving.value = true;
     const before = current.value;
-    const { data, error } = await api.items.patch(before.id, { id: before.id, ...change } as EntityPatch);
+    const response = await api.items.patch(before.id, { id: before.id, ...change } as EntityPatch).catch(() => null);
     saving.value = false;
 
-    if (error) {
+    if (!response || response.error) {
       toast.error(t("items.toast.failed_adjust_quantity"));
       return false;
     }
+    const { data } = response;
     current.value = data;
     onUpdated(data);
     if (

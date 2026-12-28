@@ -19,7 +19,7 @@
         class="h-9 px-1"
         :variant="activeLevel === level.id ? 'default' : 'outline'"
         :aria-pressed="activeLevel === level.id"
-        @click="save(setStockLevel(current, level.value))"
+        @click="save(stock => setStockLevel(stock, level.value))"
       >
         {{ $t(`items.stock.level.${level.id}`) }}
       </Button>
@@ -33,7 +33,7 @@
         variant="outline"
         class="size-9"
         :aria-label="$t('items.decrease_quantity')"
-        @click="save(changeStock(current, -1))"
+        @click="save(stock => changeStock(stock, -1))"
       >
         <MdiMinus class="size-4" />
       </Button>
@@ -42,7 +42,7 @@
         variant="outline"
         class="size-9"
         :aria-label="$t('items.increase_quantity')"
-        @click="save(changeStock(current, 1))"
+        @click="save(stock => changeStock(stock, 1))"
       >
         <MdiPlus class="size-4" />
       </Button>

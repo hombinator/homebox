@@ -10,6 +10,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
@@ -282,6 +283,53 @@ func init() {
 	entityDescID := entityMixinFields0[0].Descriptor()
 	// entity.DefaultID holds the default value on creation for the id field.
 	entity.DefaultID = entityDescID.Default.(func() uuid.UUID)
+	entityeventMixin := schema.EntityEvent{}.Mixin()
+	entityeventMixinFields0 := entityeventMixin[0].Fields()
+	_ = entityeventMixinFields0
+	entityeventFields := schema.EntityEvent{}.Fields()
+	_ = entityeventFields
+	// entityeventDescCreatedAt is the schema descriptor for created_at field.
+	entityeventDescCreatedAt := entityeventMixinFields0[1].Descriptor()
+	// entityevent.DefaultCreatedAt holds the default value on creation for the created_at field.
+	entityevent.DefaultCreatedAt = entityeventDescCreatedAt.Default.(func() time.Time)
+	// entityeventDescUpdatedAt is the schema descriptor for updated_at field.
+	entityeventDescUpdatedAt := entityeventMixinFields0[2].Descriptor()
+	// entityevent.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	entityevent.DefaultUpdatedAt = entityeventDescUpdatedAt.Default.(func() time.Time)
+	// entityevent.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	entityevent.UpdateDefaultUpdatedAt = entityeventDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// entityeventDescHappenedAt is the schema descriptor for happened_at field.
+	entityeventDescHappenedAt := entityeventFields[0].Descriptor()
+	// entityevent.DefaultHappenedAt holds the default value on creation for the happened_at field.
+	entityevent.DefaultHappenedAt = entityeventDescHappenedAt.Default.(func() time.Time)
+	// entityeventDescEntityName is the schema descriptor for entity_name field.
+	entityeventDescEntityName := entityeventFields[3].Descriptor()
+	// entityevent.DefaultEntityName holds the default value on creation for the entity_name field.
+	entityevent.DefaultEntityName = entityeventDescEntityName.Default.(string)
+	// entityeventDescIsLocation is the schema descriptor for is_location field.
+	entityeventDescIsLocation := entityeventFields[4].Descriptor()
+	// entityevent.DefaultIsLocation holds the default value on creation for the is_location field.
+	entityevent.DefaultIsLocation = entityeventDescIsLocation.Default.(bool)
+	// entityeventDescPlaceName is the schema descriptor for place_name field.
+	entityeventDescPlaceName := entityeventFields[6].Descriptor()
+	// entityevent.DefaultPlaceName holds the default value on creation for the place_name field.
+	entityevent.DefaultPlaceName = entityeventDescPlaceName.Default.(string)
+	// entityeventDescUserName is the schema descriptor for user_name field.
+	entityeventDescUserName := entityeventFields[8].Descriptor()
+	// entityevent.DefaultUserName holds the default value on creation for the user_name field.
+	entityevent.DefaultUserName = entityeventDescUserName.Default.(string)
+	// entityeventDescCount is the schema descriptor for count field.
+	entityeventDescCount := entityeventFields[10].Descriptor()
+	// entityevent.DefaultCount holds the default value on creation for the count field.
+	entityevent.DefaultCount = entityeventDescCount.Default.(int)
+	// entityeventDescUndoneBy is the schema descriptor for undone_by field.
+	entityeventDescUndoneBy := entityeventFields[12].Descriptor()
+	// entityevent.DefaultUndoneBy holds the default value on creation for the undone_by field.
+	entityevent.DefaultUndoneBy = entityeventDescUndoneBy.Default.(string)
+	// entityeventDescID is the schema descriptor for id field.
+	entityeventDescID := entityeventMixinFields0[0].Descriptor()
+	// entityevent.DefaultID holds the default value on creation for the id field.
+	entityevent.DefaultID = entityeventDescID.Default.(func() uuid.UUID)
 	entityfieldMixin := schema.EntityField{}.Mixin()
 	entityfieldMixinFields0 := entityfieldMixin[0].Fields()
 	_ = entityfieldMixinFields0

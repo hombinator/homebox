@@ -231,6 +231,53 @@ var (
 			},
 		},
 	}
+	// EntityEventsColumns holds the columns for the "entity_events" table.
+	EntityEventsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "happened_at", Type: field.TypeTime},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"created", "deleted", "stock", "moved", "updated", "imported", "wiped"}},
+		{Name: "entity_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "entity_name", Type: field.TypeString, Default: ""},
+		{Name: "is_location", Type: field.TypeBool, Default: false},
+		{Name: "place_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "place_name", Type: field.TypeString, Default: ""},
+		{Name: "user_id", Type: field.TypeUUID},
+		{Name: "user_name", Type: field.TypeString, Default: ""},
+		{Name: "changes", Type: field.TypeJSON, Nullable: true},
+		{Name: "count", Type: field.TypeInt, Default: 1},
+		{Name: "undone_at", Type: field.TypeTime, Nullable: true},
+		{Name: "undone_by", Type: field.TypeString, Default: ""},
+		{Name: "undo_of", Type: field.TypeUUID, Nullable: true},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// EntityEventsTable holds the schema information for the "entity_events" table.
+	EntityEventsTable = &schema.Table{
+		Name:       "entity_events",
+		Columns:    EntityEventsColumns,
+		PrimaryKey: []*schema.Column{EntityEventsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "entity_events_groups_entity_events",
+				Columns:    []*schema.Column{EntityEventsColumns[17]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "entityevent_group_id_happened_at",
+				Unique:  false,
+				Columns: []*schema.Column{EntityEventsColumns[17], EntityEventsColumns[3]},
+			},
+			{
+				Name:    "entityevent_entity_id_happened_at",
+				Unique:  false,
+				Columns: []*schema.Column{EntityEventsColumns[5], EntityEventsColumns[3]},
+			},
+		},
+	}
 	// EntityFieldsColumns holds the columns for the "entity_fields" table.
 	EntityFieldsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -802,6 +849,7 @@ var (
 		AuthRolesTable,
 		AuthTokensTable,
 		EntitiesTable,
+		EntityEventsTable,
 		EntityFieldsTable,
 		EntityTemplatesTable,
 		EntityTypesTable,
@@ -832,6 +880,7 @@ func init() {
 	EntitiesTable.ForeignKeys[1].RefTable = EntitiesTable
 	EntitiesTable.ForeignKeys[2].RefTable = EntityTypesTable
 	EntitiesTable.ForeignKeys[3].RefTable = GroupsTable
+	EntityEventsTable.ForeignKeys[0].RefTable = GroupsTable
 	EntityFieldsTable.ForeignKeys[0].RefTable = EntitiesTable
 	EntityTemplatesTable.ForeignKeys[0].RefTable = EntitiesTable
 	EntityTemplatesTable.ForeignKeys[1].RefTable = GroupsTable

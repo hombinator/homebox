@@ -249,6 +249,10 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Put("/entities/{id}/attachments/{attachment_id}", chain.ToHandlerFunc(v1Ctrl.HandleEntityAttachmentUpdate(), userMW...))
 		r.Delete("/entities/{id}/attachments/{attachment_id}", chain.ToHandlerFunc(v1Ctrl.HandleEntityAttachmentDelete(), userMW...))
 
+		// Entity history endpoints
+		r.Get("/history", chain.ToHandlerFunc(v1Ctrl.HandleHistoryGet(), userMW...))
+		r.Post("/history/{id}/undo", chain.ToHandlerFunc(v1Ctrl.HandleHistoryUndo(), userMW...))
+
 		// Entity maintenance endpoints
 		r.Get("/entities/{id}/maintenance", chain.ToHandlerFunc(v1Ctrl.HandleMaintenanceLogGet(), userMW...))
 		r.Post("/entities/{id}/maintenance", chain.ToHandlerFunc(v1Ctrl.HandleMaintenanceEntryCreate(), userMW...))

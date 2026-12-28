@@ -493,6 +493,29 @@ func HasLabelTemplatesWith(preds ...predicate.LabelTemplate) predicate.Group {
 	})
 }
 
+// HasEntityEvents applies the HasEdge predicate on the "entity_events" edge.
+func HasEntityEvents() predicate.Group {
+	return predicate.Group(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, EntityEventsTable, EntityEventsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasEntityEventsWith applies the HasEdge predicate on the "entity_events" edge with a given conditions (other predicates).
+func HasEntityEventsWith(preds ...predicate.EntityEvent) predicate.Group {
+	return predicate.Group(func(s *sql.Selector) {
+		step := newEntityEventsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasUserGroups applies the HasEdge predicate on the "user_groups" edge.
 func HasUserGroups() predicate.Group {
 	return predicate.Group(func(s *sql.Selector) {

@@ -16,6 +16,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
@@ -159,13 +160,17 @@ type (
 	EntityPatch struct {
 		EntityStockUpdate
 		EntityFloorUpdate
-		ID           uuid.UUID   `json:"id"`
-		Quantity     *float64    `json:"quantity,omitempty" extensions:"x-nullable,x-omitempty"`
-		ImportRef    *string     `json:"-"                  extensions:"x-nullable,x-omitempty"`
-		ParentID     uuid.UUID   `json:"parentId"           extensions:"x-nullable,x-omitempty"`
-		LocationID   uuid.UUID   `json:"locationId"         extensions:"x-nullable,x-omitempty"`
-		EntityTypeID uuid.UUID   `json:"entityTypeId"       extensions:"x-nullable,x-omitempty"`
-		TagIDs       []uuid.UUID `json:"tagIds"             extensions:"x-nullable,x-omitempty"`
+		ID       uuid.UUID `json:"id"`
+		Quantity *float64  `json:"quantity,omitempty" extensions:"x-nullable,x-omitempty"`
+		// QuantityDelta adds to the quantity, or removes from it down to 0. Unlike
+		// Quantity it gets along with others changing the stock at the same time,
+		// and wins over it.
+		QuantityDelta *float64    `json:"quantityDelta,omitempty" extensions:"x-nullable,x-omitempty"`
+		ImportRef     *string     `json:"-"                  extensions:"x-nullable,x-omitempty"`
+		ParentID      uuid.UUID   `json:"parentId"           extensions:"x-nullable,x-omitempty"`
+		LocationID    uuid.UUID   `json:"locationId"         extensions:"x-nullable,x-omitempty"`
+		EntityTypeID  uuid.UUID   `json:"entityTypeId"       extensions:"x-nullable,x-omitempty"`
+		TagIDs        []uuid.UUID `json:"tagIds"             extensions:"x-nullable,x-omitempty"`
 	}
 
 	EntitySummary struct {
@@ -1469,6 +1474,11 @@ func (r *EntityRepository) Create(ctx context.Context, gid uuid.UUID, data Entit
 		}
 	}
 
+	if err = recordCreated(ctx, tx, gid, result.ID); err != nil {
+		recordSpanError(span, err)
+		return EntityOut{}, err
+	}
+
 	if err = tx.Commit(); err != nil {
 		recordSpanError(span, err)
 		return EntityOut{}, err
@@ -1646,6 +1656,11 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 		fieldsSpan.End()
 	}
 
+	if err = recordCreated(ctx, tx, gid, newEntityID); err != nil {
+		recordSpanError(span, err)
+		return EntityOut{}, err
+	}
+
 	_, commitSpan := entityTracer().Start(ctx, "repo.EntityRepository.CreateFromTemplate.commit")
 	if err = tx.Commit(); err != nil {
 		recordSpanError(commitSpan, err)
@@ -1733,6 +1748,9 @@ func (r *EntityRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID)
 			entity.HasGroupWith(group.ID(gid)),
 		).
 		WithAttachments().
+		WithParent().
+		WithLocation().
+		WithEntityType().
 		Only(loadCtx)
 	if err != nil {
 		recordSpanError(loadSpan, err)
@@ -1758,12 +1776,7 @@ func (r *EntityRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID)
 	}
 
 	_, deleteSpan := entityTracer().Start(ctx, "repo.EntityRepository.DeleteByGroup.entity")
-	_, err = r.db.Entity.
-		Delete().
-		Where(
-			entity.ID(id),
-			entity.HasGroupWith(group.ID(gid)),
-		).Exec(ctx)
+	err = r.deleteRecorded(ctx, gid, e)
 	if err != nil {
 		recordSpanError(deleteSpan, err)
 		deleteSpan.End()
@@ -1774,6 +1787,27 @@ func (r *EntityRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID)
 
 	r.publishMutationEvent(gid)
 	return nil
+}
+
+// deleteRecorded deletes an entity and adds that to the history.
+func (r *EntityRepository) deleteRecorded(ctx context.Context, gid uuid.UUID, e *ent.Entity) error {
+	tx, err := r.db.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	deleted, err := tx.Entity.Delete().
+		Where(entity.ID(e.ID), entity.HasGroupWith(group.ID(gid))).
+		Exec(ctx)
+	if err == nil && deleted > 0 {
+		err = recordDeleted(ctx, tx, gid, e)
+	}
+	if err != nil {
+		if rollbackErr := tx.Rollback(); rollbackErr != nil {
+			log.Warn().Err(rollbackErr).Msg("failed to rollback transaction during entity deletion")
+		}
+		return err
+	}
+	return tx.Commit()
 }
 
 func (r *EntityRepository) WipeInventory(ctx context.Context, gid uuid.UUID, wipeTags bool, wipeContainers bool, wipeMaintenance bool) (int, error) {
@@ -1895,6 +1929,7 @@ func (r *EntityRepository) WipeInventory(ctx context.Context, gid uuid.UUID, wip
 	}
 
 	span.SetAttributes(attribute.Int("deleted.count.total", deleted))
+	r.RecordBulk(ctx, gid, entityevent.KindWiped, deleted)
 	r.publishMutationEvent(gid)
 	return deleted, nil
 }
@@ -1975,6 +2010,16 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 		}
 	}()
 
+	if err := lockEntity(ctx, tx, gid, data.ID); err != nil {
+		recordSpanError(span, err)
+		return EntityOut{}, err
+	}
+	before, err := loadTracked(ctx, tx.Entity, gid, data.ID)
+	if err != nil {
+		recordSpanError(span, err)
+		return EntityOut{}, err
+	}
+
 	q := tx.Entity.Update().Where(entity.ID(data.ID), entity.HasGroupWith(group.ID(gid))).
 		SetName(data.Name).
 		SetDescription(data.Description).
@@ -2033,9 +2078,6 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 		q.ClearLocation()
 	}
 
-	// This write must stay the first statement in the transaction. On SQLite, a
-	// transaction that reads first has to upgrade its lock to write, which fails
-	// with "database is locked" when saves overlap instead of waiting.
 	_, execSpan := entityTracer().Start(ctx, "repo.EntityRepository.UpdateByGroup.exec")
 	err = q.Exec(ctx)
 	if err != nil {
@@ -2071,6 +2113,11 @@ func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, dat
 	}
 
 	if err := syncEntityFieldsTx(ctx, tx, gid, data.ID, data.Fields); err != nil {
+		recordSpanError(span, err)
+		return EntityOut{}, err
+	}
+
+	if err := recordChanges(ctx, tx, gid, before, nil); err != nil {
 		recordSpanError(span, err)
 		return EntityOut{}, err
 	}
@@ -2290,6 +2337,16 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 		}
 	}()
 
+	if err := lockEntity(ctx, tx, gid, id); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+	before, err := loadTracked(ctx, tx.Entity, gid, id)
+	if err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
 	q := tx.Entity.Update().
 		Where(
 			entity.ID(id),
@@ -2310,6 +2367,9 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 	}
 
 	applyStockUpdate(q, data.EntityStockUpdate)
+	if data.QuantityDelta != nil && before != nil {
+		applyQuantityDelta(q, before, data)
+	}
 	applyFloorUpdate(q, data.EntityFloorUpdate)
 
 	switch {
@@ -2394,6 +2454,11 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 
 	// A parent change deliberately leaves children alone: they stay attached
 	// to this entity and follow it through the ancestor chain (#1591).
+
+	if err := recordChanges(ctx, tx, gid, before, nil); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
 
 	_, commitSpan := entityTracer().Start(ctx, "repo.EntityRepository.Patch.commit")
 	if err := tx.Commit(); err != nil {
@@ -2861,6 +2926,11 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 			maintSpan.SetAttributes(attribute.Int("maintenance.copied.count", copied))
 		}
 		maintSpan.End()
+	}
+
+	if err = recordCreated(ctx, tx, gid, newEntityID); err != nil {
+		recordSpanError(span, err)
+		return EntityOut{}, err
 	}
 
 	_, commitSpan := entityTracer().Start(ctx, "repo.EntityRepository.Duplicate.commit")

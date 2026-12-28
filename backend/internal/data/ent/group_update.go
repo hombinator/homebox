@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
@@ -207,6 +208,21 @@ func (_u *GroupUpdate) AddLabelTemplates(v ...*LabelTemplate) *GroupUpdate {
 	return _u.AddLabelTemplateIDs(ids...)
 }
 
+// AddEntityEventIDs adds the "entity_events" edge to the EntityEvent entity by IDs.
+func (_u *GroupUpdate) AddEntityEventIDs(ids ...uuid.UUID) *GroupUpdate {
+	_u.mutation.AddEntityEventIDs(ids...)
+	return _u
+}
+
+// AddEntityEvents adds the "entity_events" edges to the EntityEvent entity.
+func (_u *GroupUpdate) AddEntityEvents(v ...*EntityEvent) *GroupUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddEntityEventIDs(ids...)
+}
+
 // Mutation returns the GroupMutation object of the builder.
 func (_u *GroupUpdate) Mutation() *GroupMutation {
 	return _u.mutation
@@ -399,6 +415,27 @@ func (_u *GroupUpdate) RemoveLabelTemplates(v ...*LabelTemplate) *GroupUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveLabelTemplateIDs(ids...)
+}
+
+// ClearEntityEvents clears all "entity_events" edges to the EntityEvent entity.
+func (_u *GroupUpdate) ClearEntityEvents() *GroupUpdate {
+	_u.mutation.ClearEntityEvents()
+	return _u
+}
+
+// RemoveEntityEventIDs removes the "entity_events" edge to EntityEvent entities by IDs.
+func (_u *GroupUpdate) RemoveEntityEventIDs(ids ...uuid.UUID) *GroupUpdate {
+	_u.mutation.RemoveEntityEventIDs(ids...)
+	return _u
+}
+
+// RemoveEntityEvents removes "entity_events" edges to EntityEvent entities.
+func (_u *GroupUpdate) RemoveEntityEvents(v ...*EntityEvent) *GroupUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveEntityEventIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -885,6 +922,51 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.EntityEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   group.EntityEventsTable,
+			Columns: []string{group.EntityEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entityevent.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedEntityEventsIDs(); len(nodes) > 0 && !_u.mutation.EntityEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   group.EntityEventsTable,
+			Columns: []string{group.EntityEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entityevent.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.EntityEventsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   group.EntityEventsTable,
+			Columns: []string{group.EntityEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entityevent.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{group.Label}
@@ -1072,6 +1154,21 @@ func (_u *GroupUpdateOne) AddLabelTemplates(v ...*LabelTemplate) *GroupUpdateOne
 		ids[i] = v[i].ID
 	}
 	return _u.AddLabelTemplateIDs(ids...)
+}
+
+// AddEntityEventIDs adds the "entity_events" edge to the EntityEvent entity by IDs.
+func (_u *GroupUpdateOne) AddEntityEventIDs(ids ...uuid.UUID) *GroupUpdateOne {
+	_u.mutation.AddEntityEventIDs(ids...)
+	return _u
+}
+
+// AddEntityEvents adds the "entity_events" edges to the EntityEvent entity.
+func (_u *GroupUpdateOne) AddEntityEvents(v ...*EntityEvent) *GroupUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddEntityEventIDs(ids...)
 }
 
 // Mutation returns the GroupMutation object of the builder.
@@ -1266,6 +1363,27 @@ func (_u *GroupUpdateOne) RemoveLabelTemplates(v ...*LabelTemplate) *GroupUpdate
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveLabelTemplateIDs(ids...)
+}
+
+// ClearEntityEvents clears all "entity_events" edges to the EntityEvent entity.
+func (_u *GroupUpdateOne) ClearEntityEvents() *GroupUpdateOne {
+	_u.mutation.ClearEntityEvents()
+	return _u
+}
+
+// RemoveEntityEventIDs removes the "entity_events" edge to EntityEvent entities by IDs.
+func (_u *GroupUpdateOne) RemoveEntityEventIDs(ids ...uuid.UUID) *GroupUpdateOne {
+	_u.mutation.RemoveEntityEventIDs(ids...)
+	return _u
+}
+
+// RemoveEntityEvents removes "entity_events" edges to EntityEvent entities.
+func (_u *GroupUpdateOne) RemoveEntityEvents(v ...*EntityEvent) *GroupUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveEntityEventIDs(ids...)
 }
 
 // Where appends a list predicates to the GroupUpdate builder.
@@ -1775,6 +1893,51 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(labeltemplate.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.EntityEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   group.EntityEventsTable,
+			Columns: []string{group.EntityEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entityevent.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedEntityEventsIDs(); len(nodes) > 0 && !_u.mutation.EntityEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   group.EntityEventsTable,
+			Columns: []string{group.EntityEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entityevent.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.EntityEventsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   group.EntityEventsTable,
+			Columns: []string{group.EntityEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entityevent.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

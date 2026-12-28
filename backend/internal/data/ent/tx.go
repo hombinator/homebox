@@ -22,6 +22,8 @@ type Tx struct {
 	AuthTokens *AuthTokensClient
 	// Entity is the client for interacting with the Entity builders.
 	Entity *EntityClient
+	// EntityEvent is the client for interacting with the EntityEvent builders.
+	EntityEvent *EntityEventClient
 	// EntityField is the client for interacting with the EntityField builders.
 	EntityField *EntityFieldClient
 	// EntityTemplate is the client for interacting with the EntityTemplate builders.
@@ -190,6 +192,7 @@ func (tx *Tx) init() {
 	tx.AuthRoles = NewAuthRolesClient(tx.config)
 	tx.AuthTokens = NewAuthTokensClient(tx.config)
 	tx.Entity = NewEntityClient(tx.config)
+	tx.EntityEvent = NewEntityEventClient(tx.config)
 	tx.EntityField = NewEntityFieldClient(tx.config)
 	tx.EntityTemplate = NewEntityTemplateClient(tx.config)
 	tx.EntityType = NewEntityTypeClient(tx.config)

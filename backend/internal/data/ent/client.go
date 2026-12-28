@@ -21,6 +21,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
@@ -54,6 +55,8 @@ type Client struct {
 	AuthTokens *AuthTokensClient
 	// Entity is the client for interacting with the Entity builders.
 	Entity *EntityClient
+	// EntityEvent is the client for interacting with the EntityEvent builders.
+	EntityEvent *EntityEventClient
 	// EntityField is the client for interacting with the EntityField builders.
 	EntityField *EntityFieldClient
 	// EntityTemplate is the client for interacting with the EntityTemplate builders.
@@ -102,6 +105,7 @@ func (c *Client) init() {
 	c.AuthRoles = NewAuthRolesClient(c.config)
 	c.AuthTokens = NewAuthTokensClient(c.config)
 	c.Entity = NewEntityClient(c.config)
+	c.EntityEvent = NewEntityEventClient(c.config)
 	c.EntityField = NewEntityFieldClient(c.config)
 	c.EntityTemplate = NewEntityTemplateClient(c.config)
 	c.EntityType = NewEntityTypeClient(c.config)
@@ -215,6 +219,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		AuthRoles:            NewAuthRolesClient(cfg),
 		AuthTokens:           NewAuthTokensClient(cfg),
 		Entity:               NewEntityClient(cfg),
+		EntityEvent:          NewEntityEventClient(cfg),
 		EntityField:          NewEntityFieldClient(cfg),
 		EntityTemplate:       NewEntityTemplateClient(cfg),
 		EntityType:           NewEntityTypeClient(cfg),
@@ -255,6 +260,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		AuthRoles:            NewAuthRolesClient(cfg),
 		AuthTokens:           NewAuthTokensClient(cfg),
 		Entity:               NewEntityClient(cfg),
+		EntityEvent:          NewEntityEventClient(cfg),
 		EntityField:          NewEntityFieldClient(cfg),
 		EntityTemplate:       NewEntityTemplateClient(cfg),
 		EntityType:           NewEntityTypeClient(cfg),
@@ -300,8 +306,8 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.APIKey, c.Attachment, c.AuthRoles, c.AuthTokens, c.Entity, c.EntityField,
-		c.EntityTemplate, c.EntityType, c.Export, c.FederatedCredential,
+		c.APIKey, c.Attachment, c.AuthRoles, c.AuthTokens, c.Entity, c.EntityEvent,
+		c.EntityField, c.EntityTemplate, c.EntityType, c.Export, c.FederatedCredential,
 		c.FederatedToken, c.Group, c.GroupInvitationToken, c.LabelTemplate,
 		c.MaintenanceEntry, c.Notifier, c.PasswordResetTokens, c.Tag, c.TemplateField,
 		c.User, c.UserGroup,
@@ -314,8 +320,8 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.APIKey, c.Attachment, c.AuthRoles, c.AuthTokens, c.Entity, c.EntityField,
-		c.EntityTemplate, c.EntityType, c.Export, c.FederatedCredential,
+		c.APIKey, c.Attachment, c.AuthRoles, c.AuthTokens, c.Entity, c.EntityEvent,
+		c.EntityField, c.EntityTemplate, c.EntityType, c.Export, c.FederatedCredential,
 		c.FederatedToken, c.Group, c.GroupInvitationToken, c.LabelTemplate,
 		c.MaintenanceEntry, c.Notifier, c.PasswordResetTokens, c.Tag, c.TemplateField,
 		c.User, c.UserGroup,
@@ -337,6 +343,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.AuthTokens.mutate(ctx, m)
 	case *EntityMutation:
 		return c.Entity.mutate(ctx, m)
+	case *EntityEventMutation:
+		return c.EntityEvent.mutate(ctx, m)
 	case *EntityFieldMutation:
 		return c.EntityField.mutate(ctx, m)
 	case *EntityTemplateMutation:
@@ -1292,6 +1300,155 @@ func (c *EntityClient) mutate(ctx context.Context, m *EntityMutation) (Value, er
 		return (&EntityDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Entity mutation op: %q", m.Op())
+	}
+}
+
+// EntityEventClient is a client for the EntityEvent schema.
+type EntityEventClient struct {
+	config
+}
+
+// NewEntityEventClient returns a client for the EntityEvent from the given config.
+func NewEntityEventClient(c config) *EntityEventClient {
+	return &EntityEventClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `entityevent.Hooks(f(g(h())))`.
+func (c *EntityEventClient) Use(hooks ...Hook) {
+	c.hooks.EntityEvent = append(c.hooks.EntityEvent, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `entityevent.Intercept(f(g(h())))`.
+func (c *EntityEventClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EntityEvent = append(c.inters.EntityEvent, interceptors...)
+}
+
+// Create returns a builder for creating a EntityEvent entity.
+func (c *EntityEventClient) Create() *EntityEventCreate {
+	mutation := newEntityEventMutation(c.config, OpCreate)
+	return &EntityEventCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EntityEvent entities.
+func (c *EntityEventClient) CreateBulk(builders ...*EntityEventCreate) *EntityEventCreateBulk {
+	return &EntityEventCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EntityEventClient) MapCreateBulk(slice any, setFunc func(*EntityEventCreate, int)) *EntityEventCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EntityEventCreateBulk{err: fmt.Errorf("calling to EntityEventClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EntityEventCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EntityEventCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EntityEvent.
+func (c *EntityEventClient) Update() *EntityEventUpdate {
+	mutation := newEntityEventMutation(c.config, OpUpdate)
+	return &EntityEventUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EntityEventClient) UpdateOne(_m *EntityEvent) *EntityEventUpdateOne {
+	mutation := newEntityEventMutation(c.config, OpUpdateOne, withEntityEvent(_m))
+	return &EntityEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EntityEventClient) UpdateOneID(id uuid.UUID) *EntityEventUpdateOne {
+	mutation := newEntityEventMutation(c.config, OpUpdateOne, withEntityEventID(id))
+	return &EntityEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EntityEvent.
+func (c *EntityEventClient) Delete() *EntityEventDelete {
+	mutation := newEntityEventMutation(c.config, OpDelete)
+	return &EntityEventDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EntityEventClient) DeleteOne(_m *EntityEvent) *EntityEventDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EntityEventClient) DeleteOneID(id uuid.UUID) *EntityEventDeleteOne {
+	builder := c.Delete().Where(entityevent.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EntityEventDeleteOne{builder}
+}
+
+// Query returns a query builder for EntityEvent.
+func (c *EntityEventClient) Query() *EntityEventQuery {
+	return &EntityEventQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEntityEvent},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EntityEvent entity by its id.
+func (c *EntityEventClient) Get(ctx context.Context, id uuid.UUID) (*EntityEvent, error) {
+	return c.Query().Where(entityevent.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EntityEventClient) GetX(ctx context.Context, id uuid.UUID) *EntityEvent {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a EntityEvent.
+func (c *EntityEventClient) QueryGroup(_m *EntityEvent) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(entityevent.Table, entityevent.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, entityevent.GroupTable, entityevent.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EntityEventClient) Hooks() []Hook {
+	return c.hooks.EntityEvent
+}
+
+// Interceptors returns the client interceptors.
+func (c *EntityEventClient) Interceptors() []Interceptor {
+	return c.inters.EntityEvent
+}
+
+func (c *EntityEventClient) mutate(ctx context.Context, m *EntityEventMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EntityEventCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EntityEventUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EntityEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EntityEventDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EntityEvent mutation op: %q", m.Op())
 	}
 }
 
@@ -2514,6 +2671,22 @@ func (c *GroupClient) QueryLabelTemplates(_m *Group) *LabelTemplateQuery {
 			sqlgraph.From(group.Table, group.FieldID, id),
 			sqlgraph.To(labeltemplate.Table, labeltemplate.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, group.LabelTemplatesTable, group.LabelTemplatesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntityEvents queries the entity_events edge of a Group.
+func (c *GroupClient) QueryEntityEvents(_m *Group) *EntityEventQuery {
+	query := (&EntityEventClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(group.Table, group.FieldID, id),
+			sqlgraph.To(entityevent.Table, entityevent.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, group.EntityEventsTable, group.EntityEventsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -4065,14 +4238,14 @@ func (c *UserGroupClient) mutate(ctx context.Context, m *UserGroupMutation) (Val
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		APIKey, Attachment, AuthRoles, AuthTokens, Entity, EntityField, EntityTemplate,
-		EntityType, Export, FederatedCredential, FederatedToken, Group,
+		APIKey, Attachment, AuthRoles, AuthTokens, Entity, EntityEvent, EntityField,
+		EntityTemplate, EntityType, Export, FederatedCredential, FederatedToken, Group,
 		GroupInvitationToken, LabelTemplate, MaintenanceEntry, Notifier,
 		PasswordResetTokens, Tag, TemplateField, User, UserGroup []ent.Hook
 	}
 	inters struct {
-		APIKey, Attachment, AuthRoles, AuthTokens, Entity, EntityField, EntityTemplate,
-		EntityType, Export, FederatedCredential, FederatedToken, Group,
+		APIKey, Attachment, AuthRoles, AuthTokens, Entity, EntityEvent, EntityField,
+		EntityTemplate, EntityType, Export, FederatedCredential, FederatedToken, Group,
 		GroupInvitationToken, LabelTemplate, MaintenanceEntry, Notifier,
 		PasswordResetTokens, Tag, TemplateField, User, UserGroup []ent.Interceptor
 	}

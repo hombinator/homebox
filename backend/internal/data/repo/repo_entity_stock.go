@@ -1,6 +1,8 @@
 package repo
 
 import (
+	"math"
+
 	"entgo.io/ent/dialect/sql"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -38,6 +40,22 @@ func applyStockUpdate(q *ent.EntityUpdate, data EntityStockUpdate) {
 	}
 	if data.StockTarget != nil {
 		q.SetStockTarget(*data.StockTarget)
+	}
+}
+
+// applyQuantityDelta changes the quantity from what it is right now, which the
+// caller has to have locked.
+func applyQuantityDelta(q *ent.EntityUpdate, current *ent.Entity, data EntityPatch) {
+	quantity := max(0, math.Round((current.Quantity+*data.QuantityDelta)*1e6)/1e6)
+	q.SetQuantity(quantity)
+
+	mode := current.StockMode
+	if data.StockMode != nil {
+		mode = entity.StockMode(*data.StockMode)
+	}
+	if mode == entity.StockModeLevel && quantity == 0 {
+		// Somebody else may have used up the last one in the meantime.
+		q.SetStockLevel(0)
 	}
 }
 

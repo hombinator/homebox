@@ -54,6 +54,7 @@ func (Group) Edges() []ent.Edge {
 		owned("entity_templates", EntityTemplate.Type),
 		owned("exports", Export.Type),
 		owned("label_templates", LabelTemplate.Type),
+		owned("entity_events", EntityEvent.Type),
 		// $scaffold_edge
 	}
 }

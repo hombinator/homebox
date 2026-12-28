@@ -17,25 +17,25 @@ const count = (quantity: number, stockTarget = 0): StockState => ({
 
 describe("stock", () => {
   test("opens the next unit when the current one is empty", () => {
-    expect(setStockLevel(level(3), 0)).toEqual({ quantity: 2, stockLevel: 100 });
-    expect(setStockLevel(level(1), 0)).toEqual({ quantity: 0, stockLevel: 0 });
-    expect(setStockLevel(level(0, 0), 0)).toEqual({ quantity: 0, stockLevel: 0 });
+    expect(setStockLevel(level(3), 0)).toEqual({ quantityDelta: -1, stockLevel: 100 });
+    expect(setStockLevel(level(1), 0)).toEqual({ quantityDelta: -1, stockLevel: 100 });
+    expect(setStockLevel(level(0, 0), 0)).toEqual({ stockLevel: 0 });
   });
 
   test("changes the level without touching the reserve", () => {
-    expect(setStockLevel(level(3), 15)).toEqual({ quantity: 3, stockLevel: 15 });
+    expect(setStockLevel(level(3), 15)).toEqual({ stockLevel: 15 });
     expect(setStockLevel(level(0, 0), 50)).toEqual({ quantity: 1, stockLevel: 50 });
   });
 
   test("never removes the opened unit from the reserve", () => {
-    expect(changeStock(level(2), -1)).toEqual({ quantity: 1 });
+    expect(changeStock(level(2), -1)).toEqual({ quantityDelta: -1 });
     expect(changeStock(level(1), -1)).toBeNull();
-    expect(changeStock(level(0, 0), 1)).toEqual({ quantity: 1, stockLevel: 100 });
+    expect(changeStock(level(0, 0), 1)).toEqual({ quantityDelta: 1, stockLevel: 100 });
   });
 
   test("counts down to zero", () => {
-    expect(changeStock(count(1), -1)).toEqual({ quantity: 0 });
-    expect(changeStock(count(0.5), -1)).toEqual({ quantity: 0 });
+    expect(changeStock(count(1), -1)).toEqual({ quantityDelta: -1 });
+    expect(changeStock(count(0.5), -1)).toEqual({ quantityDelta: -0.5 });
     expect(changeStock(count(0), -1)).toBeNull();
   });
 
@@ -59,14 +59,14 @@ describe("stock", () => {
   });
 
   test("steps through the levels and opens or adds a unit at the ends", () => {
-    expect(stepStock(level(1, 100), -1)).toEqual({ quantity: 1, stockLevel: 50 });
-    expect(stepStock(level(1, 15), -1)).toEqual({ quantity: 0, stockLevel: 0 });
-    expect(stepStock(level(2, 15), -1)).toEqual({ quantity: 1, stockLevel: 100 });
+    expect(stepStock(level(1, 100), -1)).toEqual({ stockLevel: 50 });
+    expect(stepStock(level(1, 15), -1)).toEqual({ quantityDelta: -1, stockLevel: 100 });
+    expect(stepStock(level(2, 15), -1)).toEqual({ quantityDelta: -1, stockLevel: 100 });
     expect(stepStock(level(0, 0), -1)).toBeNull();
-    expect(stepStock(level(0, 0), 1)).toEqual({ quantity: 1, stockLevel: 100 });
-    expect(stepStock(level(1, 15), 1)).toEqual({ quantity: 1, stockLevel: 50 });
-    expect(stepStock(level(1, 100), 1)).toEqual({ quantity: 2 });
-    expect(stepStock(count(3), -1)).toEqual({ quantity: 2 });
+    expect(stepStock(level(0, 0), 1)).toEqual({ quantityDelta: 1, stockLevel: 100 });
+    expect(stepStock(level(1, 15), 1)).toEqual({ stockLevel: 50 });
+    expect(stepStock(level(1, 100), 1)).toEqual({ quantityDelta: 1 });
+    expect(stepStock(count(3), -1)).toEqual({ quantityDelta: -1 });
   });
 
   test("shopping always takes an item off the list", () => {

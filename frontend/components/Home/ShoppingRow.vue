@@ -32,13 +32,13 @@
 
   const { t } = useI18n();
   const { whereIs } = usePlaces();
-  const { current, saving, shortSummary, save } = useStock(
+  const { saving, shortSummary, save } = useStock(
     () => props.item,
     () => {}
   );
 
   async function bought() {
-    if (await save(restock(current.value))) {
+    if (await save(stock => restock({ ...stock, stockMin: props.item.stockMin }))) {
       toast.success(t("home.bought_toast", { name: props.item.name }));
       emit("bought");
     }

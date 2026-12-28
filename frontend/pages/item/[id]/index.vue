@@ -3,7 +3,7 @@
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Detail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
-  import type { ItemAttachment } from "~~/lib/api/types/data-contracts";
+  import type { EntityPatch, ItemAttachment } from "~~/lib/api/types/data-contracts";
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import MdiPlus from "~icons/mdi/plus";
   import MdiMinus from "~icons/mdi/minus";
@@ -103,16 +103,15 @@
       return;
     }
 
-    const newQuantity = item.value.quantity + amount;
-    if (newQuantity < 0) {
+    if (item.value.quantity + amount < 0) {
       toast.error(t("items.toast.quantity_cannot_negative"));
       return;
     }
 
     const resp = await api.items.patch(item.value.id, {
       id: item.value.id,
-      quantity: newQuantity,
-    });
+      quantityDelta: amount,
+    } as EntityPatch);
 
     if (resp.error) {
       toast.error(t("items.toast.failed_adjust_quantity"));
@@ -489,6 +488,11 @@
         to: `/item/${itemId.value}`,
       },
       {
+        id: "history",
+        name: "menu.history",
+        to: `/item/${itemId.value}/history`,
+      },
+      {
         id: "log",
         name: "global.maintenance",
         to: `/item/${itemId.value}/maintenance`,
@@ -824,7 +828,7 @@
     <section>
       <div class="space-y-6">
         <!-- this renders the other pages content -->
-        <NuxtPage :item="item" :page-key="itemId" />
+        <NuxtPage :item="item" :page-key="itemId" @changed="refresh" />
 
         <!-- First, so it's one tap away after scanning a label. -->
         <Card v-if="item && !hasNested && item.stockMode !== 'none'" class="p-4">

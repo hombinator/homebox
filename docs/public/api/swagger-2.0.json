@@ -1801,6 +1801,122 @@
                 }
             }
         },
+        "/v1/history": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Who changed what, newest first.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "History"
+                ],
+                "summary": "Get History",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "entries per page, at most 500",
+                        "name": "pageSize",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "only this entity",
+                        "name": "entityId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "only changes by this user",
+                        "name": "userId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "enum": [
+                                "created",
+                                "deleted",
+                                "stock",
+                                "moved",
+                                "updated",
+                                "imported",
+                                "wiped"
+                            ],
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "only these kinds",
+                        "name": "kind",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "also the changes made by undoing others",
+                        "name": "includeUndo",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.PaginationResult-repo_EntityEvent"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/history/{id}/undo": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Fails with 409 if the value was changed again since. Of the stock only the\ndifference is taken back, so later changes to it stay.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "History"
+                ],
+                "summary": "Undo Change",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Entry ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.EntityEvent"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/label-templates": {
             "get": {
                 "security": [
@@ -4475,6 +4591,111 @@
                 }
             }
         },
+        "ent.EntityEvent": {
+            "type": "object",
+            "properties": {
+                "changes": {
+                    "description": "Changes holds the value of the \"changes\" field.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/types.EntityChange"
+                    }
+                },
+                "count": {
+                    "description": "Count holds the value of the \"count\" field.",
+                    "type": "integer"
+                },
+                "created_at": {
+                    "description": "CreatedAt holds the value of the \"created_at\" field.",
+                    "type": "string"
+                },
+                "edges": {
+                    "description": "Edges holds the relations/edges for other nodes in the graph.\nThe values are being populated by the EntityEventQuery when eager-loading is set.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.EntityEventEdges"
+                        }
+                    ]
+                },
+                "entity_id": {
+                    "description": "EntityID holds the value of the \"entity_id\" field.",
+                    "type": "string"
+                },
+                "entity_name": {
+                    "description": "EntityName holds the value of the \"entity_name\" field.",
+                    "type": "string"
+                },
+                "group_id": {
+                    "description": "GroupID holds the value of the \"group_id\" field.",
+                    "type": "string"
+                },
+                "happened_at": {
+                    "description": "HappenedAt holds the value of the \"happened_at\" field.",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID of the ent.",
+                    "type": "string"
+                },
+                "is_location": {
+                    "description": "IsLocation holds the value of the \"is_location\" field.",
+                    "type": "boolean"
+                },
+                "kind": {
+                    "description": "Kind holds the value of the \"kind\" field.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/entityevent.Kind"
+                        }
+                    ]
+                },
+                "place_id": {
+                    "description": "PlaceID holds the value of the \"place_id\" field.",
+                    "type": "string"
+                },
+                "place_name": {
+                    "description": "PlaceName holds the value of the \"place_name\" field.",
+                    "type": "string"
+                },
+                "undo_of": {
+                    "description": "UndoOf holds the value of the \"undo_of\" field.",
+                    "type": "string"
+                },
+                "undone_at": {
+                    "description": "UndoneAt holds the value of the \"undone_at\" field.",
+                    "type": "string"
+                },
+                "undone_by": {
+                    "description": "UndoneBy holds the value of the \"undone_by\" field.",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "description": "UpdatedAt holds the value of the \"updated_at\" field.",
+                    "type": "string"
+                },
+                "user_id": {
+                    "description": "UserID holds the value of the \"user_id\" field.",
+                    "type": "string"
+                },
+                "user_name": {
+                    "description": "UserName holds the value of the \"user_name\" field.",
+                    "type": "string"
+                }
+            }
+        },
+        "ent.EntityEventEdges": {
+            "type": "object",
+            "properties": {
+                "group": {
+                    "description": "Group holds the value of the group edge.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.Group"
+                        }
+                    ]
+                }
+            }
+        },
         "ent.EntityField": {
             "type": "object",
             "properties": {
@@ -4971,6 +5192,13 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/ent.Entity"
+                    }
+                },
+                "entity_events": {
+                    "description": "EntityEvents holds the value of the entity_events edge.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ent.EntityEvent"
                     }
                 },
                 "entity_templates": {
@@ -5709,6 +5937,27 @@
                 "StockModeLevel"
             ]
         },
+        "entityevent.Kind": {
+            "type": "string",
+            "enum": [
+                "created",
+                "deleted",
+                "stock",
+                "moved",
+                "updated",
+                "imported",
+                "wiped"
+            ],
+            "x-enum-varnames": [
+                "KindCreated",
+                "KindDeleted",
+                "KindStock",
+                "KindMoved",
+                "KindUpdated",
+                "KindImported",
+                "KindWiped"
+            ]
+        },
         "entityfield.Type": {
             "type": "string",
             "enum": [
@@ -6108,6 +6357,94 @@
                 }
             }
         },
+        "repo.EntityEvent": {
+            "type": "object",
+            "properties": {
+                "canUndo": {
+                    "type": "boolean"
+                },
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/types.EntityChange"
+                    }
+                },
+                "count": {
+                    "description": "Count is how many changes were combined, or how many entities it was about.",
+                    "type": "integer"
+                },
+                "entityExists": {
+                    "description": "EntityExists is false once the entity was deleted.",
+                    "type": "boolean"
+                },
+                "entityId": {
+                    "description": "The names are the ones from back then.",
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "entityName": {
+                    "type": "string"
+                },
+                "happenedAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "isLocation": {
+                    "type": "boolean"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "created",
+                        "deleted",
+                        "stock",
+                        "moved",
+                        "updated",
+                        "imported",
+                        "wiped"
+                    ]
+                },
+                "placeId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "placeName": {
+                    "type": "string"
+                },
+                "stockMode": {
+                    "description": "StockMode is how the stock of the entity is tracked now.",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "count",
+                        "level"
+                    ]
+                },
+                "undoOf": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "undoneAt": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "undoneBy": {
+                    "type": "string"
+                },
+                "userId": {
+                    "type": "string"
+                },
+                "userName": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.EntityFieldData": {
             "type": "object",
             "required": [
@@ -6382,6 +6719,12 @@
                     "x-omitempty": true
                 },
                 "quantity": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "quantityDelta": {
+                    "description": "QuantityDelta adds to the quantity, or removes from it down to 0. Unlike\nQuantity it gets along with others changing the stock at the same time,\nand wins over it.",
                     "type": "number",
                     "x-nullable": true,
                     "x-omitempty": true
@@ -7757,6 +8100,26 @@
                 }
             }
         },
+        "repo.PaginationResult-repo_EntityEvent": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EntityEvent"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "pageSize": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.PaginationResult-repo_EntitySummary": {
             "type": "object",
             "properties": {
@@ -8165,6 +8528,42 @@
                 "TypeBoolean",
                 "TypeTime"
             ]
+        },
+        "types.EntityChange": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "description": "Field is the JSON name of the value, or \"custom\" for a custom field.",
+                    "type": "string"
+                },
+                "from": {
+                    "description": "From and To are the values as text: numbers with a decimal point, dates\nas YYYY-MM-DD, booleans as true or false, and references by name.",
+                    "type": "string"
+                },
+                "fromIds": {
+                    "description": "FromIDs and ToIDs are what a reference, such as a parent or tags, points to.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-omitempty": true
+                },
+                "name": {
+                    "description": "Name is the name of the custom field.",
+                    "type": "string",
+                    "x-omitempty": true
+                },
+                "to": {
+                    "type": "string"
+                },
+                "toIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-omitempty": true
+                }
+            }
         },
         "usergroup.Role": {
             "type": "string",

@@ -75,6 +75,16 @@ export enum EntityfieldType {
   TypeTime = "time",
 }
 
+export enum EntityeventKind {
+  KindCreated = "created",
+  KindDeleted = "deleted",
+  KindStock = "stock",
+  KindMoved = "moved",
+  KindUpdated = "updated",
+  KindImported = "imported",
+  KindWiped = "wiped",
+}
+
 export enum EntityStockMode {
   DefaultStockMode = "none",
   StockModeNone = "none",
@@ -298,6 +308,55 @@ export interface EntEntityEdges {
   parent: EntEntity;
   /** Tag holds the value of the tag edge. */
   tag: EntTag[];
+}
+
+export interface EntEntityEvent {
+  /** Changes holds the value of the "changes" field. */
+  changes: TypesEntityChange[];
+  /** Count holds the value of the "count" field. */
+  count: number;
+  /** CreatedAt holds the value of the "created_at" field. */
+  created_at: string;
+  /**
+   * Edges holds the relations/edges for other nodes in the graph.
+   * The values are being populated by the EntityEventQuery when eager-loading is set.
+   */
+  edges: EntEntityEventEdges;
+  /** EntityID holds the value of the "entity_id" field. */
+  entity_id: string;
+  /** EntityName holds the value of the "entity_name" field. */
+  entity_name: string;
+  /** GroupID holds the value of the "group_id" field. */
+  group_id: string;
+  /** HappenedAt holds the value of the "happened_at" field. */
+  happened_at: string;
+  /** ID of the ent. */
+  id: string;
+  /** IsLocation holds the value of the "is_location" field. */
+  is_location: boolean;
+  /** Kind holds the value of the "kind" field. */
+  kind: EntityeventKind;
+  /** PlaceID holds the value of the "place_id" field. */
+  place_id: string;
+  /** PlaceName holds the value of the "place_name" field. */
+  place_name: string;
+  /** UndoOf holds the value of the "undo_of" field. */
+  undo_of: string;
+  /** UndoneAt holds the value of the "undone_at" field. */
+  undone_at: string;
+  /** UndoneBy holds the value of the "undone_by" field. */
+  undone_by: string;
+  /** UpdatedAt holds the value of the "updated_at" field. */
+  updated_at: string;
+  /** UserID holds the value of the "user_id" field. */
+  user_id: string;
+  /** UserName holds the value of the "user_name" field. */
+  user_name: string;
+}
+
+export interface EntEntityEventEdges {
+  /** Group holds the value of the group edge. */
+  group: EntGroup;
 }
 
 export interface EntEntityField {
@@ -531,6 +590,8 @@ export interface EntGroup {
 export interface EntGroupEdges {
   /** Entities holds the value of the entities edge. */
   entities: EntEntity[];
+  /** EntityEvents holds the value of the entity_events edge. */
+  entity_events: EntEntityEvent[];
   /** EntityTemplates holds the value of the entity_templates edge. */
   entity_templates: EntEntityTemplate[];
   /** EntityTypes holds the value of the entity_types edge. */
@@ -1003,6 +1064,38 @@ export interface EntityCreate {
   tagIds: string[];
 }
 
+export interface EntityEvent {
+  canUndo: boolean;
+  changes: TypesEntityChange[];
+  /** Count is how many changes were combined, or how many entities it was about. */
+  count: number;
+  /** EntityExists is false once the entity was deleted. */
+  entityExists: boolean;
+  /** The names are the ones from back then. */
+  entityId?: string | null;
+  entityName: string;
+  happenedAt: string;
+  id: string;
+  isLocation: boolean;
+  kind:
+    | "created"
+    | "deleted"
+    | "stock"
+    | "moved"
+    | "updated"
+    | "imported"
+    | "wiped";
+  placeId?: string | null;
+  placeName: string;
+  /** StockMode is how the stock of the entity is tracked now. */
+  stockMode: "none" | "count" | "level";
+  undoOf?: string | null;
+  undoneAt?: string | null;
+  undoneBy: string;
+  userId: string;
+  userName: string;
+}
+
 export interface EntityFieldData {
   booleanValue: boolean;
   id: string;
@@ -1099,6 +1192,12 @@ export interface EntityPatch {
   locationId?: string | null;
   parentId?: string | null;
   quantity?: number | null;
+  /**
+   * QuantityDelta adds to the quantity, or removes from it down to 0. Unlike
+   * Quantity it gets along with others changing the stock at the same time,
+   * and wins over it.
+   */
+  quantityDelta?: number | null;
   /**
    * StockLevel is how full the opened unit is, in percent.
    * @min 0
@@ -1665,6 +1764,13 @@ export interface NotifierUpdate {
   url?: string | null;
 }
 
+export interface PaginationResultEntityEvent {
+  items: EntityEvent[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
 export interface PaginationResultEntitySummary {
   items: EntitySummary[];
   page: number;
@@ -1814,6 +1920,22 @@ export interface WorkloadIdentityConfigOut {
   enabled: boolean;
   /** MaxTokenLifetimeSeconds is the longest an exchanged token can live. */
   maxTokenLifetimeSeconds: number;
+}
+
+export interface TypesEntityChange {
+  /** Field is the JSON name of the value, or "custom" for a custom field. */
+  field: string;
+  /**
+   * From and To are the values as text: numbers with a decimal point, dates
+   * as YYYY-MM-DD, booleans as true or false, and references by name.
+   */
+  from: string;
+  /** FromIDs and ToIDs are what a reference, such as a parent or tags, points to. */
+  fromIds: string[];
+  /** Name is the name of the custom field. */
+  name: string;
+  to: string;
+  toIds: string[];
 }
 
 export interface APISummary {

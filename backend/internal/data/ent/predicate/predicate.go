@@ -21,6 +21,9 @@ type AuthTokens func(*sql.Selector)
 // Entity is the predicate function for entity builders.
 type Entity func(*sql.Selector)
 
+// EntityEvent is the predicate function for entityevent builders.
+type EntityEvent func(*sql.Selector)
+
 // EntityField is the predicate function for entityfield builders.
 type EntityField func(*sql.Selector)
 

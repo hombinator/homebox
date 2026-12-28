@@ -23,14 +23,19 @@ export function useTestEntities() {
       headers = newHeaders;
       ids = [];
     },
-    async create(name: string, isLocation: boolean, parentId: string | null, change?: object) {
+    async create(
+      name: string,
+      isLocation: boolean,
+      parentId: string | null,
+      change?: { quantity?: number; [field: string]: unknown }
+    ) {
       const types = (await (await page.request.get("/api/v1/entity-types", { headers })).json()) as EntityType[];
       const type = types
         .filter(entityType => entityType.isLocation === isLocation)
         .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())[0]!;
       const created = await page.request.post("/api/v1/entities", {
         headers,
-        data: { name, entityTypeId: type.id, parentId, quantity: 1, description: "", tagIds: [] },
+        data: { name, entityTypeId: type.id, parentId, quantity: change?.quantity ?? 1, description: "", tagIds: [] },
       });
       expect(created.ok()).toBeTruthy();
       const { id } = (await created.json()) as Entity;

@@ -257,3 +257,22 @@ func TestEntityService_CsvImport_WithoutLocationSucceedsAfterParentBecomesLocati
 	require.NotNil(t, got.Parent)
 	require.Equal(t, parent.ID, got.Parent.ID)
 }
+
+func TestEntityService_CsvImport_IsOneEntryInHistory(t *testing.T) {
+	ctx := context.Background()
+	grp, err := tRepos.Groups.GroupCreate(ctx, "csv-history-"+fk.Str(4), uuid.Nil)
+	require.NoError(t, err)
+
+	csv := "HB.import_ref,HB.location,HB.name,HB.quantity\n" +
+		"ref-1,Loc A,Widget,1\n" +
+		"ref-2,Loc B,Gadget,2\n"
+	_, err = tSvc.Entities.CsvImport(SetUserCtx(ctx, &tUser, "token"), grp.ID, strings.NewReader(csv))
+	require.NoError(t, err)
+
+	history, err := tRepos.Entities.GetHistory(ctx, grp.ID, repo.EntityEventQuery{})
+	require.NoError(t, err)
+	require.Len(t, history.Items, 1)
+	require.Equal(t, "imported", history.Items[0].Kind)
+	require.Equal(t, 2, history.Items[0].Count)
+	require.Equal(t, tUser.Name, history.Items[0].UserName)
+}

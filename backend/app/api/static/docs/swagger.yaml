@@ -340,6 +340,79 @@ definitions:
           $ref: '#/definitions/ent.Tag'
         type: array
     type: object
+  ent.EntityEvent:
+    properties:
+      changes:
+        description: Changes holds the value of the "changes" field.
+        items:
+          $ref: '#/definitions/types.EntityChange'
+        type: array
+      count:
+        description: Count holds the value of the "count" field.
+        type: integer
+      created_at:
+        description: CreatedAt holds the value of the "created_at" field.
+        type: string
+      edges:
+        allOf:
+        - $ref: '#/definitions/ent.EntityEventEdges'
+        description: |-
+          Edges holds the relations/edges for other nodes in the graph.
+          The values are being populated by the EntityEventQuery when eager-loading is set.
+      entity_id:
+        description: EntityID holds the value of the "entity_id" field.
+        type: string
+      entity_name:
+        description: EntityName holds the value of the "entity_name" field.
+        type: string
+      group_id:
+        description: GroupID holds the value of the "group_id" field.
+        type: string
+      happened_at:
+        description: HappenedAt holds the value of the "happened_at" field.
+        type: string
+      id:
+        description: ID of the ent.
+        type: string
+      is_location:
+        description: IsLocation holds the value of the "is_location" field.
+        type: boolean
+      kind:
+        allOf:
+        - $ref: '#/definitions/entityevent.Kind'
+        description: Kind holds the value of the "kind" field.
+      place_id:
+        description: PlaceID holds the value of the "place_id" field.
+        type: string
+      place_name:
+        description: PlaceName holds the value of the "place_name" field.
+        type: string
+      undo_of:
+        description: UndoOf holds the value of the "undo_of" field.
+        type: string
+      undone_at:
+        description: UndoneAt holds the value of the "undone_at" field.
+        type: string
+      undone_by:
+        description: UndoneBy holds the value of the "undone_by" field.
+        type: string
+      updated_at:
+        description: UpdatedAt holds the value of the "updated_at" field.
+        type: string
+      user_id:
+        description: UserID holds the value of the "user_id" field.
+        type: string
+      user_name:
+        description: UserName holds the value of the "user_name" field.
+        type: string
+    type: object
+  ent.EntityEventEdges:
+    properties:
+      group:
+        allOf:
+        - $ref: '#/definitions/ent.Group'
+        description: Group holds the value of the group edge.
+    type: object
   ent.EntityField:
     properties:
       boolean_value:
@@ -684,6 +757,11 @@ definitions:
         description: Entities holds the value of the entities edge.
         items:
           $ref: '#/definitions/ent.Entity'
+        type: array
+      entity_events:
+        description: EntityEvents holds the value of the entity_events edge.
+        items:
+          $ref: '#/definitions/ent.EntityEvent'
         type: array
       entity_templates:
         description: EntityTemplates holds the value of the entity_templates edge.
@@ -1192,6 +1270,24 @@ definitions:
     - StockModeNone
     - StockModeCount
     - StockModeLevel
+  entityevent.Kind:
+    enum:
+    - created
+    - deleted
+    - stock
+    - moved
+    - updated
+    - imported
+    - wiped
+    type: string
+    x-enum-varnames:
+    - KindCreated
+    - KindDeleted
+    - KindStock
+    - KindMoved
+    - KindUpdated
+    - KindImported
+    - KindWiped
   entityfield.Type:
     enum:
     - text
@@ -1489,6 +1585,72 @@ definitions:
     required:
     - name
     type: object
+  repo.EntityEvent:
+    properties:
+      canUndo:
+        type: boolean
+      changes:
+        items:
+          $ref: '#/definitions/types.EntityChange'
+        type: array
+      count:
+        description: Count is how many changes were combined, or how many entities
+          it was about.
+        type: integer
+      entityExists:
+        description: EntityExists is false once the entity was deleted.
+        type: boolean
+      entityId:
+        description: The names are the ones from back then.
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      entityName:
+        type: string
+      happenedAt:
+        type: string
+      id:
+        type: string
+      isLocation:
+        type: boolean
+      kind:
+        enum:
+        - created
+        - deleted
+        - stock
+        - moved
+        - updated
+        - imported
+        - wiped
+        type: string
+      placeId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      placeName:
+        type: string
+      stockMode:
+        description: StockMode is how the stock of the entity is tracked now.
+        enum:
+        - none
+        - count
+        - level
+        type: string
+      undoOf:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      undoneAt:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      undoneBy:
+        type: string
+      userId:
+        type: string
+      userName:
+        type: string
+    type: object
   repo.EntityFieldData:
     properties:
       booleanValue:
@@ -1687,6 +1849,14 @@ definitions:
         x-nullable: true
         x-omitempty: true
       quantity:
+        type: number
+        x-nullable: true
+        x-omitempty: true
+      quantityDelta:
+        description: |-
+          QuantityDelta adds to the quantity, or removes from it down to 0. Unlike
+          Quantity it gets along with others changing the stock at the same time,
+          and wins over it.
         type: number
         x-nullable: true
         x-omitempty: true
@@ -2675,6 +2845,19 @@ definitions:
     required:
     - name
     type: object
+  repo.PaginationResult-repo_EntityEvent:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.EntityEvent'
+        type: array
+      page:
+        type: integer
+      pageSize:
+        type: integer
+      total:
+        type: integer
+    type: object
   repo.PaginationResult-repo_EntitySummary:
     properties:
       items:
@@ -2951,6 +3134,36 @@ definitions:
     - TypeNumber
     - TypeBoolean
     - TypeTime
+  types.EntityChange:
+    properties:
+      field:
+        description: Field is the JSON name of the value, or "custom" for a custom
+          field.
+        type: string
+      from:
+        description: |-
+          From and To are the values as text: numbers with a decimal point, dates
+          as YYYY-MM-DD, booleans as true or false, and references by name.
+        type: string
+      fromIds:
+        description: FromIDs and ToIDs are what a reference, such as a parent or tags,
+          points to.
+        items:
+          type: string
+        type: array
+        x-omitempty: true
+      name:
+        description: Name is the name of the custom field.
+        type: string
+        x-omitempty: true
+      to:
+        type: string
+      toIds:
+        items:
+          type: string
+        type: array
+        x-omitempty: true
+    type: object
   usergroup.Role:
     enum:
     - user
@@ -4460,6 +4673,84 @@ paths:
       summary: Get Tags Statistics
       tags:
       - Statistics
+  /v1/history:
+    get:
+      description: Who changed what, newest first.
+      parameters:
+      - description: page number
+        in: query
+        name: page
+        type: integer
+      - description: entries per page, at most 500
+        in: query
+        name: pageSize
+        type: integer
+      - description: only this entity
+        in: query
+        name: entityId
+        type: string
+      - description: only changes by this user
+        in: query
+        name: userId
+        type: string
+      - collectionFormat: multi
+        description: only these kinds
+        in: query
+        items:
+          enum:
+          - created
+          - deleted
+          - stock
+          - moved
+          - updated
+          - imported
+          - wiped
+          type: string
+        name: kind
+        type: array
+      - description: also the changes made by undoing others
+        in: query
+        name: includeUndo
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.PaginationResult-repo_EntityEvent'
+      security:
+      - Bearer: []
+      summary: Get History
+      tags:
+      - History
+  /v1/history/{id}/undo:
+    post:
+      description: |-
+        Fails with 409 if the value was changed again since. Of the stock only the
+        difference is taken back, so later changes to it stay.
+      parameters:
+      - description: Entry ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EntityEvent'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Undo Change
+      tags:
+      - History
   /v1/label-templates:
     get:
       produces:

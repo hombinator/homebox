@@ -7,7 +7,7 @@
   import MdiWrench from "~icons/mdi/wrench-outline";
   import { Button } from "@/components/ui/button";
   import BaseContainer from "@/components/Base/Container.vue";
-  import DateTime from "~/components/global/DateTime.vue";
+  import HistoryEntry from "~/components/History/Entry.vue";
   import HomePanel from "~/components/Home/Panel.vue";
   import HomeShoppingRow from "~/components/Home/ShoppingRow.vue";
   import ItemIcon from "~/components/Item/Icon.vue";
@@ -27,13 +27,12 @@
   const PLACES_SHOWN = 9;
 
   const api = useUserApi();
-  const { whereIs } = usePlaces();
   const { ready, house } = useHouse();
 
   const { data, refresh } = useAsyncData("home", async () => {
     const [low, recent, statistics, maintenance] = await Promise.all([
       api.items.getAll({ needsRestock: true, orderBy: "name" }),
-      api.items.getAll({ page: 1, pageSize: 6, orderBy: "updatedAt", orderDirection: "desc" }),
+      api.history.getAll({ pageSize: 6 }),
       api.stats.group(),
       api.maintenance.getAll({ status: MaintenanceFilterStatus.MaintenanceFilterStatusScheduled }),
     ]);
@@ -105,24 +104,10 @@
             </ul>
           </HomePanel>
 
-          <HomePanel :title="$t('home.recently_changed')" to="/search?orderBy=updatedAt&orderDirection=desc">
-            <p v-if="recent.length === 0" class="py-2 text-muted-foreground">{{ $t("home.nothing_yet") }}</p>
+          <HomePanel :title="$t('home.recent_history')" :to="recent.length > 0 ? '/history' : undefined">
+            <p v-if="recent.length === 0" class="py-2 text-muted-foreground">{{ $t("history.empty") }}</p>
             <ul v-else class="divide-y">
-              <li v-for="item in recent" :key="item.id">
-                <NuxtLink
-                  :to="`/item/${item.id}`"
-                  class="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-accent"
-                >
-                  <ItemIcon :icon="item.entityType?.icon" :color="item.entityType?.color" :low="item.needsRestock" />
-                  <span class="min-w-0 grow">
-                    <span class="block truncate font-medium">{{ item.name }}</span>
-                    <span class="block truncate text-sm text-muted-foreground">{{ whereIs(item) }}</span>
-                  </span>
-                  <span class="shrink-0 text-sm text-muted-foreground">
-                    <DateTime :date="item.updatedAt" format="ago" />
-                  </span>
-                </NuxtLink>
-              </li>
+              <HistoryEntry v-for="event in recent" :key="event.id" :event="event" compact />
             </ul>
           </HomePanel>
         </div>

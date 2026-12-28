@@ -58,6 +58,9 @@ func NewContext(ctx context.Context) Context {
 func SetUserCtx(ctx context.Context, user *repo.UserOut, token string) context.Context {
 	ctx = context.WithValue(ctx, ContextUser, user)
 	ctx = context.WithValue(ctx, ContextUserToken, token)
+	if user != nil {
+		ctx = repo.WithActor(ctx, repo.Actor{ID: user.ID, Name: user.Name})
+	}
 	return ctx
 }
 
