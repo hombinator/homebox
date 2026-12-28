@@ -19,6 +19,15 @@ export default defineNuxtConfig({
     "@vite-pwa/nuxt",
     "unplugin-icons/nuxt",
     "shadcn-nuxt",
+    // shadcn-nuxt registers components/ui without a file type, so Nuxt also reads each
+    // index.ts as a component and warns about 28 duplicate names. Has to follow it.
+    (_options, nuxt) => {
+      nuxt.hook("components:dirs", dirs => {
+        for (const dir of dirs) {
+          if (typeof dir === "object" && /[\\/]components[\\/]ui$/.test(dir.path)) dir.extensions = ["vue"];
+        }
+      });
+    },
     "@nuxt/eslint",
   ],
 
