@@ -36,10 +36,10 @@
         -->
         <nav
           :aria-label="$t('global.main_navigation')"
-          class="flex size-full min-h-0 flex-col overflow-y-auto overscroll-contain"
+          class="flex size-full min-h-0 flex-col overflow-y-auto overscroll-contain [scrollbar-width:thin]"
         >
           <SidebarHeader class="items-center">
-            <SidebarGroupLabel class="text-base group-data-[collapsible=icon]:hidden">{{
+            <SidebarGroupLabel class="text-sm group-data-[collapsible=icon]:hidden">{{
               $t("global.welcome", { username: username })
             }}</SidebarGroupLabel>
             <!-- The logo is decoration; skip it where height is scarce. -->
@@ -48,7 +48,7 @@
               to="/home"
               :aria-label="$t('menu.home')"
             >
-              <div class="flex size-24 items-center justify-center rounded-full bg-background-accent p-4">
+              <div class="flex size-16 items-center justify-center rounded-full bg-background-accent p-3">
                 <AppLogo aria-hidden="true" />
               </div>
             </NuxtLink>
@@ -135,7 +135,7 @@
                              already hidden there, so it would have no effect. -->
                         <CollapsibleTrigger as-child>
                           <SidebarMenuButton
-                            class="flex size-12 items-center justify-center group-data-[collapsible=icon]:hidden"
+                            class="flex size-11 shrink-0 items-center justify-center group-data-[collapsible=icon]:hidden md:size-9"
                             :aria-label="$t('components.app.sidebar.toggle_section', { name: n.name.value })"
                           >
                             <MdiChevronRight
@@ -153,7 +153,7 @@
                               :class="{
                                 'bg-accent text-accent-foreground': c.active?.value,
                                 'text-nowrap': typeof locale === 'string' && locale.startsWith('zh-'),
-                                'h-min py-0': true,
+                                'h-10 md:h-8': true,
                               }"
                               :tooltip="c.name.value"
                             >
@@ -200,7 +200,9 @@
 
         <SidebarRail />
       </Sidebar>
-      <SidebarInset class="min-h-dvh max-w-full overflow-hidden bg-background-accent">
+      <!-- overflow-clip, not hidden: hidden would make this a scroll container and the
+           sticky header, with the menu button, would scroll away. -->
+      <SidebarInset class="min-h-dvh max-w-full overflow-clip bg-background-accent">
         <div class="relative flex h-full flex-col justify-center">
           <div v-if="preferences.displayLegacyHeader">
             <AppHeaderDecor class="-mt-10 hidden lg:block" aria-hidden="true" />

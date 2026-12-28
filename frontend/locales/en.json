@@ -69,6 +69,8 @@
                 "new_version_available_link": "Click here to view the release notes"
             },
             "sidebar": {
+                "collapse": "Collapse menu",
+                "expand": "Expand menu",
                 "toggle_section": "Show or hide {name} links"
             },
             "skip_to_content": "Skip to main content"

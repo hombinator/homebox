@@ -1,34 +1,42 @@
 <script setup lang="ts">
   import type { HTMLAttributes } from "vue";
+  import { useI18n } from "vue-i18n";
   import { useSidebar } from "./utils";
   import { cn } from "@/lib/utils";
+  import MdiChevronLeft from "~icons/mdi/chevron-left";
 
   const props = defineProps<{
     class?: HTMLAttributes["class"];
   }>();
 
-  const { toggleSidebar } = useSidebar();
+  const { t } = useI18n();
+  const { isMobile, state, toggleSidebar } = useSidebar();
+
+  const label = computed(() =>
+    state.value === "collapsed" ? t("components.app.sidebar.expand") : t("components.app.sidebar.collapse")
+  );
 </script>
 
 <template>
+  <!-- Visible handle on the edge of the desktop sidebar. The mobile sheet closes by itself. -->
   <button
+    v-if="!isMobile"
+    type="button"
     data-sidebar="rail"
-    aria-label="Toggle Sidebar"
-    :tabindex="-1"
-    title="Toggle Sidebar"
+    :aria-label="label"
+    :aria-expanded="state === 'expanded'"
+    :title="label"
     :class="
       cn(
-        'absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 transition-all ease-linear after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-sidebar-border group-data-[side=left]:-right-4 group-data-[side=right]:left-0 sm:flex',
-        '[[data-side=left]_&]:cursor-w-resize [[data-side=right]_&]:cursor-e-resize',
-        '[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize',
-        'group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full group-data-[collapsible=offcanvas]:hover:bg-sidebar',
-        '[[data-side=left][data-collapsible=offcanvas]_&]:-right-2',
-        '[[data-side=right][data-collapsible=offcanvas]_&]:-left-2',
+        'absolute -right-3 top-[calc(var(--header-height)+0.25rem)] z-20 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md outline-none after:absolute after:-inset-1 transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring',
         props.class
       )
     "
     @click="toggleSidebar"
   >
-    <slot />
+    <MdiChevronLeft
+      :class="cn('size-4 transition-transform duration-200', state === 'collapsed' && 'rotate-180')"
+      aria-hidden="true"
+    />
   </button>
 </template>

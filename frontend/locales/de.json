@@ -69,6 +69,8 @@
                 "new_version_available_link": "Klicken Sie hier, um die Release Notes anzuzeigen"
             },
             "sidebar": {
+                "collapse": "Menü einklappen",
+                "expand": "Menü ausklappen",
                 "toggle_section": "{name} ein- oder ausblenden"
             },
             "skip_to_content": "Zum Inhalt springen"

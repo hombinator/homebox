@@ -963,6 +963,11 @@
     width: 100%;
     overflow-x: hidden;
   }
+  /* With hidden on both, body becomes a scroll container of its own and nothing
+     inside can stick to the top of the window. */
+  body {
+    overflow-x: clip;
+  }
 }
 
 .text-no-transform {

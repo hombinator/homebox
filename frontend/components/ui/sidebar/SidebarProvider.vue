@@ -61,7 +61,9 @@
 
   // We add a state so that we can do data-state="expanded" or "collapsed".
   // This makes it easier to style the sidebar with Tailwind classes.
-  const state = computed(() => (open.value ? "expanded" : "collapsed"));
+  // The mobile sheet always shows the full menu, even if the desktop sidebar was
+  // collapsed to icons before.
+  const state = computed(() => (open.value || isMobile.value ? "expanded" : "collapsed"));
 
   provideSidebarContext({
     state,
