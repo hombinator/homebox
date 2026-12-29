@@ -6,6 +6,8 @@ import { login } from "./support/login";
 test.describe("history", () => {
   // SQLite rejects writes from parallel tests.
   test.describe.configure({ mode: "serial" });
+  // In WebKit, requests through the service worker don't reach page.route.
+  test.use({ serviceWorkers: "block" });
 
   const entities = useTestEntities();
   let headers: { Authorization: string };

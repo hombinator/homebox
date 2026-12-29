@@ -23,6 +23,11 @@ per `git fetch upstream` und `git cherry-pick -x <commit>` übernehmen.
    Laufen die Tests durch, bekommt dasselbe Image die Versionsnummer.
 5. Backup prüfen, Version in `homelab/stacks/homebox` eintragen.
 
+Tests und Image für einen anderen Branch, ohne Merge:
+`gh workflow run fork.yaml -R hombinator/homebox --ref <branch>`. Meldet GitHub «Actions
+has been disabled», hat es die Workflows des Forks abgeschaltet: im Browser unter
+*Actions* wieder einschalten.
+
 ## Entwickeln auf dem Mac
 
 In VS Code den Ordner öffnen, **Cmd+Shift+B**, dann <http://localhost:3000>. Anmeldung:
@@ -33,6 +38,36 @@ In VS Code den Ordner öffnen, **Cmd+Shift+B**, dann <http://localhost:3000>. An
 - Daten liegen in `backend/.data`, nur Beispiele. Zurücksetzen mit dem Task
   *Dev-Daten zurücksetzen*, vorher den Dev-Modus beenden.
 - Ohne VS Code: `./dev/backend.sh` und `./dev/frontend.sh` in zwei Terminals.
+
+## Prüfen
+
+| Was | Wie |
+|---|---|
+| Go, ESLint, Typen, Unit-Tests | `./dev/check.sh` |
+| Browser-Tests in Chrome | Dev-Modus starten, dann in `frontend/`: `npx playwright test --config test/playwright.local.config.ts` |
+| Firefox, Safari (WebKit), Migrationen, Image | nur auf GitHub |
+
+- **`overview` allein laufen lassen.** Die Tests teilen sich das Demo-Konto und damit
+  auch die Einstellungen, etwa die Seitengrösse.
+- Browser-Tests laufen lokal in den Dev-Daten und hinterlassen Einträge im Verlauf.
+- Tests nicht vom Zeitpunkt abhängig machen, WebKit auf GitHub ist deutlich langsamer.
+- Tests mit `page.route` brauchen `test.use({ serviceWorkers: "block" })`. Der Service
+  Worker läuft nur in der gebauten App, lokal fällt das Fehlen nicht auf.
+- Nach Änderungen an API oder Datentypen `./dev/generate.sh`. Nach Änderungen am
+  Ent-Schema vorher `go generate ./...` in `backend/`, im Go-Container.
+- Neue Migrationen immer für SQLite **und** Postgres, sonst fehlen sie dem Test auf GitHub.
+- Texte in `frontend/locales/en.json` und `de.json`, nach Schlüssel sortiert, 4 Leerzeichen.
+
+## Eigene Teile
+
+| Thema | Wo |
+|---|---|
+| Bestand als Anzahl oder Füllstand, mit Reserve und Nachkaufen | `frontend/lib/stock.ts`, `components/Item/Stock*.vue`, Felder `stock_*` |
+| Verlauf mit Rückgängig | `backend/internal/data/repo/repo_entity_history.go`, Tabelle `entity_events`, `components/History/` |
+| Mengen als Differenz (`quantityDelta`), damit gleichzeitige Änderungen alle zählen | `Patch` in `repo_entities.go` |
+| Boxen in Orten, Stockwerke | `components/Location/`, Feld `floor` |
+| Übersicht mit Vorschau und Schnellfiltern | `pages/search.vue`, `components/Item/Preview.vue` |
+| Erfassen in Serie, Hinweis auf Doppelte | `components/Entity/CreateModal.vue`, `lib/capture.ts` |
 
 ## Regeln
 
