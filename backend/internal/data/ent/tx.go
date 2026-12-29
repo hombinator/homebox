@@ -22,6 +22,8 @@ type Tx struct {
 	AuthTokens *AuthTokensClient
 	// Entity is the client for interacting with the Entity builders.
 	Entity *EntityClient
+	// EntityEvent is the client for interacting with the EntityEvent builders.
+	EntityEvent *EntityEventClient
 	// EntityField is the client for interacting with the EntityField builders.
 	EntityField *EntityFieldClient
 	// EntityTemplate is the client for interacting with the EntityTemplate builders.
@@ -30,10 +32,16 @@ type Tx struct {
 	EntityType *EntityTypeClient
 	// Export is the client for interacting with the Export builders.
 	Export *ExportClient
+	// FederatedCredential is the client for interacting with the FederatedCredential builders.
+	FederatedCredential *FederatedCredentialClient
+	// FederatedToken is the client for interacting with the FederatedToken builders.
+	FederatedToken *FederatedTokenClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// GroupInvitationToken is the client for interacting with the GroupInvitationToken builders.
 	GroupInvitationToken *GroupInvitationTokenClient
+	// LabelTemplate is the client for interacting with the LabelTemplate builders.
+	LabelTemplate *LabelTemplateClient
 	// MaintenanceEntry is the client for interacting with the MaintenanceEntry builders.
 	MaintenanceEntry *MaintenanceEntryClient
 	// Notifier is the client for interacting with the Notifier builders.
@@ -184,12 +192,16 @@ func (tx *Tx) init() {
 	tx.AuthRoles = NewAuthRolesClient(tx.config)
 	tx.AuthTokens = NewAuthTokensClient(tx.config)
 	tx.Entity = NewEntityClient(tx.config)
+	tx.EntityEvent = NewEntityEventClient(tx.config)
 	tx.EntityField = NewEntityFieldClient(tx.config)
 	tx.EntityTemplate = NewEntityTemplateClient(tx.config)
 	tx.EntityType = NewEntityTypeClient(tx.config)
 	tx.Export = NewExportClient(tx.config)
+	tx.FederatedCredential = NewFederatedCredentialClient(tx.config)
+	tx.FederatedToken = NewFederatedTokenClient(tx.config)
 	tx.Group = NewGroupClient(tx.config)
 	tx.GroupInvitationToken = NewGroupInvitationTokenClient(tx.config)
+	tx.LabelTemplate = NewLabelTemplateClient(tx.config)
 	tx.MaintenanceEntry = NewMaintenanceEntryClient(tx.config)
 	tx.Notifier = NewNotifierClient(tx.config)
 	tx.PasswordResetTokens = NewPasswordResetTokensClient(tx.config)

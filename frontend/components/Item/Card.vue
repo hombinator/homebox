@@ -1,37 +1,45 @@
 <template>
-  <Card class="relative overflow-hidden">
+  <Card class="relative overflow-hidden" :class="{ 'ring-2 ring-primary': preview?.active.value?.id === item.id }">
     <div v-if="tableRow" class="absolute left-1 top-1 z-10">
       <Checkbox
-        class="size-5 bg-accent hover:bg-background-accent"
+        class="size-6 bg-accent hover:bg-background-accent"
         :model-value="tableRow.getIsSelected()"
         :aria-label="$t('components.item.view.selectable.select_card')"
         @update:model-value="tableRow.toggleSelected()"
       />
     </div>
-    <NuxtLink :to="`/${item.entityType?.isLocation ? 'location' : 'item'}/${item.id}`">
-      <div class="relative h-[200px]">
+    <NuxtLink
+      :to="`/${item.entityType?.isLocation ? 'location' : 'item'}/${item.id}`"
+      :data-preview-link="item.id"
+      @click.capture="preview?.onLinkClick($event, item)"
+    >
+      <div v-if="!imageUrl" class="flex justify-center bg-muted pt-3" :class="headerHeight">
+        <div
+          class="flex size-10 items-center justify-center rounded-full"
+          :style="
+            item.entityType?.color
+              ? { backgroundColor: item.entityType.color, color: getContrastTextColor(item.entityType.color) }
+              : { backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }
+          "
+        >
+          <component :is="getIconComponent(item.entityType?.icon, MdiTag)" class="size-5" aria-hidden="true" />
+        </div>
+      </div>
+      <div v-else class="relative" :class="headerHeight">
         <img
-          v-if="imageUrl && objectContain"
+          v-if="objectContain"
           class="absolute h-[200px] w-full object-cover blur-md"
           loading="lazy"
           :src="imageUrl"
           alt=""
         />
         <img
-          v-if="imageUrl"
           class="absolute h-[200px] w-full shadow-md"
           :class="objectContain ? 'object-contain' : 'object-cover'"
           loading="lazy"
           :src="imageUrl"
           :alt="item.name"
         />
-        <div v-if="item.parent" class="absolute inset-x-1 bottom-1">
-          <Badge class="text-wrap bg-secondary text-secondary-foreground hover:bg-secondary/70 hover:underline">
-            <NuxtLink v-if="item.parent" :to="`/location/${item.parent.id}`">
-              {{ locationString }}
-            </NuxtLink>
-          </Badge>
-        </div>
       </div>
       <div class="col-span-4 flex grow flex-col gap-y-1 p-4 pt-2">
         <h2 class="line-clamp-2 text-ellipsis text-wrap text-lg font-bold">{{ item.name }}</h2>
@@ -39,24 +47,24 @@
         <TooltipProvider :delay-duration="0">
           <div class="flex items-center gap-2">
             <Tooltip v-if="item.insured">
-              <TooltipTrigger>
-                <MdiShieldCheck class="size-5 text-primary" />
+              <TooltipTrigger :aria-label="$t('global.insured')">
+                <MdiShieldCheck class="size-5 text-primary" aria-hidden="true" />
               </TooltipTrigger>
               <TooltipContent>
                 {{ $t("global.insured") }}
               </TooltipContent>
             </Tooltip>
             <Tooltip v-if="item.archived">
-              <TooltipTrigger>
-                <MdiArchive class="size-5 text-destructive" />
+              <TooltipTrigger :aria-label="$t('global.archived')">
+                <MdiArchive class="size-5 text-destructive" aria-hidden="true" />
               </TooltipTrigger>
               <TooltipContent>
                 {{ $t("global.archived") }}
               </TooltipContent>
             </Tooltip>
             <div class="grow" />
-            <Tooltip>
-              <TooltipTrigger>
+            <Tooltip v-if="!tracksStock">
+              <TooltipTrigger :aria-label="`${$t('global.quantity')}: ${item.quantity}`">
                 <Badge>
                   {{ item.quantity }}
                 </Badge>
@@ -73,28 +81,59 @@
         </div>
       </div>
     </NuxtLink>
+    <!-- Outside the card link, since links can't contain buttons. -->
+    <ItemStock v-if="tracksStock" :item="item" class="px-4 pb-4" />
+    <!-- Overlaid on the image rather than nested in the card link, since links can't contain links. -->
+    <div v-if="item.parent || item.location" class="pointer-events-none absolute inset-x-0 top-0" :class="headerHeight">
+      <div class="absolute inset-x-1 bottom-1 flex flex-wrap gap-1">
+        <Badge
+          v-if="item.parent"
+          class="pointer-events-auto text-wrap bg-secondary text-secondary-foreground hover:bg-secondary/70 hover:underline"
+        >
+          <NuxtLink class="inline-flex min-h-6 items-center" :to="parentLink">
+            {{ locationString }}
+          </NuxtLink>
+        </Badge>
+        <Badge
+          v-if="item.location"
+          class="pointer-events-auto gap-1 text-wrap bg-secondary text-secondary-foreground hover:bg-secondary/70 hover:underline"
+          :title="$t('items.own_location')"
+        >
+          <MdiMapMarkerOutline class="size-3 shrink-0" aria-hidden="true" />
+          <NuxtLink class="inline-flex min-h-6 items-center" :to="`/location/${item.location.id}`">
+            {{ ownLocationString }}
+          </NuxtLink>
+        </Badge>
+      </div>
+    </div>
   </Card>
 </template>
 
 <script setup lang="ts">
   import type { EntityOut, EntitySummary } from "~~/lib/api/types/data-contracts";
+  import MdiTag from "~icons/mdi/tag";
   import MdiShieldCheck from "~icons/mdi/shield-check";
   import MdiArchive from "~icons/mdi/archive";
+  import MdiMapMarkerOutline from "~icons/mdi/map-marker-outline";
   import { Badge } from "@/components/ui/badge";
   import { Card } from "@/components/ui/card";
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
   import { Separator } from "@/components/ui/separator";
   import Markdown from "@/components/global/Markdown.vue";
+  import ItemStock from "~/components/Item/Stock.vue";
   import TagChip from "@/components/Tag/Chip.vue";
   import type { Row } from "@tanstack/vue-table";
   import { Checkbox } from "@/components/ui/checkbox";
+  import { getIconComponent } from "~/lib/icons";
+  import { getContrastTextColor } from "~/lib/utils";
 
   const api = useUserApi();
+  const preview = useItemPreview();
   const preferences = useViewPreferences();
 
   const imageUrl = computed(() => {
     if (!props.item.imageId) {
-      return "/no-image.jpg";
+      return null;
     }
     if (props.item.thumbnailId) {
       return api.authURL(`/entities/${props.item.id}/attachments/${props.item.thumbnailId}`);
@@ -124,10 +163,25 @@
     },
   });
 
-  const objectContain = computed(() => imageUrl.value !== "/no-image.jpg" && !preferences.value.legacyImageFit);
+  const tracksStock = computed(() => props.item.stockMode !== "none" && !props.item.entityType?.isLocation);
+
+  const objectContain = computed(() => !preferences.value.legacyImageFit);
+
+  // Without a photo there is nothing to show at full height.
+  const headerHeight = computed(() => (imageUrl.value ? "h-[200px]" : "h-28"));
 
   const locationString = computed(
     () => props.locationFlatTree.find(l => l.id === props.item.parent?.id)?.treeString || props.item.parent?.name
+  );
+
+  // The parent can be an item, which lives under /item, not /location.
+  const parentLink = computed(
+    () => `/${props.item.parent?.entityType?.isLocation === false ? "item" : "location"}/${props.item.parent?.id}`
+  );
+
+  // Only set when the item is stored somewhere other than its parent item.
+  const ownLocationString = computed(
+    () => props.locationFlatTree.find(l => l.id === props.item.location?.id)?.treeString || props.item.location?.name
   );
 </script>
 

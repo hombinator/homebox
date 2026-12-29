@@ -111,6 +111,26 @@ func SyncChildEntityLocations(v bool) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldSyncChildEntityLocations, v))
 }
 
+// Floor applies equality check predicate on the "floor" field. It's identical to FloorEQ.
+func Floor(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldFloor, v))
+}
+
+// StockLevel applies equality check predicate on the "stock_level" field. It's identical to StockLevelEQ.
+func StockLevel(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldStockLevel, v))
+}
+
+// StockMin applies equality check predicate on the "stock_min" field. It's identical to StockMinEQ.
+func StockMin(v float64) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldStockMin, v))
+}
+
+// StockTarget applies equality check predicate on the "stock_target" field. It's identical to StockTargetEQ.
+func StockTarget(v float64) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldStockTarget, v))
+}
+
 // SerialNumber applies equality check predicate on the "serial_number" field. It's identical to SerialNumberEQ.
 func SerialNumber(v string) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldSerialNumber, v))
@@ -139,6 +159,11 @@ func WarrantyExpires(v time.Time) predicate.Entity {
 // WarrantyDetails applies equality check predicate on the "warranty_details" field. It's identical to WarrantyDetailsEQ.
 func WarrantyDetails(v string) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldWarrantyDetails, v))
+}
+
+// NotifyWarrantyExpiration applies equality check predicate on the "notify_warranty_expiration" field. It's identical to NotifyWarrantyExpirationEQ.
+func NotifyWarrantyExpiration(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldNotifyWarrantyExpiration, v))
 }
 
 // PurchaseDate applies equality check predicate on the "purchase_date" field. It's identical to PurchaseDateEQ.
@@ -656,6 +681,196 @@ func SyncChildEntityLocationsNEQ(v bool) predicate.Entity {
 	return predicate.Entity(sql.FieldNEQ(FieldSyncChildEntityLocations, v))
 }
 
+// FloorEQ applies the EQ predicate on the "floor" field.
+func FloorEQ(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldFloor, v))
+}
+
+// FloorNEQ applies the NEQ predicate on the "floor" field.
+func FloorNEQ(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldFloor, v))
+}
+
+// FloorIn applies the In predicate on the "floor" field.
+func FloorIn(vs ...int) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldFloor, vs...))
+}
+
+// FloorNotIn applies the NotIn predicate on the "floor" field.
+func FloorNotIn(vs ...int) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldFloor, vs...))
+}
+
+// FloorGT applies the GT predicate on the "floor" field.
+func FloorGT(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldFloor, v))
+}
+
+// FloorGTE applies the GTE predicate on the "floor" field.
+func FloorGTE(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldFloor, v))
+}
+
+// FloorLT applies the LT predicate on the "floor" field.
+func FloorLT(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldFloor, v))
+}
+
+// FloorLTE applies the LTE predicate on the "floor" field.
+func FloorLTE(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldFloor, v))
+}
+
+// FloorIsNil applies the IsNil predicate on the "floor" field.
+func FloorIsNil() predicate.Entity {
+	return predicate.Entity(sql.FieldIsNull(FieldFloor))
+}
+
+// FloorNotNil applies the NotNil predicate on the "floor" field.
+func FloorNotNil() predicate.Entity {
+	return predicate.Entity(sql.FieldNotNull(FieldFloor))
+}
+
+// StockModeEQ applies the EQ predicate on the "stock_mode" field.
+func StockModeEQ(v StockMode) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldStockMode, v))
+}
+
+// StockModeNEQ applies the NEQ predicate on the "stock_mode" field.
+func StockModeNEQ(v StockMode) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldStockMode, v))
+}
+
+// StockModeIn applies the In predicate on the "stock_mode" field.
+func StockModeIn(vs ...StockMode) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldStockMode, vs...))
+}
+
+// StockModeNotIn applies the NotIn predicate on the "stock_mode" field.
+func StockModeNotIn(vs ...StockMode) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldStockMode, vs...))
+}
+
+// StockLevelEQ applies the EQ predicate on the "stock_level" field.
+func StockLevelEQ(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldStockLevel, v))
+}
+
+// StockLevelNEQ applies the NEQ predicate on the "stock_level" field.
+func StockLevelNEQ(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldStockLevel, v))
+}
+
+// StockLevelIn applies the In predicate on the "stock_level" field.
+func StockLevelIn(vs ...int) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldStockLevel, vs...))
+}
+
+// StockLevelNotIn applies the NotIn predicate on the "stock_level" field.
+func StockLevelNotIn(vs ...int) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldStockLevel, vs...))
+}
+
+// StockLevelGT applies the GT predicate on the "stock_level" field.
+func StockLevelGT(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldStockLevel, v))
+}
+
+// StockLevelGTE applies the GTE predicate on the "stock_level" field.
+func StockLevelGTE(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldStockLevel, v))
+}
+
+// StockLevelLT applies the LT predicate on the "stock_level" field.
+func StockLevelLT(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldStockLevel, v))
+}
+
+// StockLevelLTE applies the LTE predicate on the "stock_level" field.
+func StockLevelLTE(v int) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldStockLevel, v))
+}
+
+// StockMinEQ applies the EQ predicate on the "stock_min" field.
+func StockMinEQ(v float64) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldStockMin, v))
+}
+
+// StockMinNEQ applies the NEQ predicate on the "stock_min" field.
+func StockMinNEQ(v float64) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldStockMin, v))
+}
+
+// StockMinIn applies the In predicate on the "stock_min" field.
+func StockMinIn(vs ...float64) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldStockMin, vs...))
+}
+
+// StockMinNotIn applies the NotIn predicate on the "stock_min" field.
+func StockMinNotIn(vs ...float64) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldStockMin, vs...))
+}
+
+// StockMinGT applies the GT predicate on the "stock_min" field.
+func StockMinGT(v float64) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldStockMin, v))
+}
+
+// StockMinGTE applies the GTE predicate on the "stock_min" field.
+func StockMinGTE(v float64) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldStockMin, v))
+}
+
+// StockMinLT applies the LT predicate on the "stock_min" field.
+func StockMinLT(v float64) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldStockMin, v))
+}
+
+// StockMinLTE applies the LTE predicate on the "stock_min" field.
+func StockMinLTE(v float64) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldStockMin, v))
+}
+
+// StockTargetEQ applies the EQ predicate on the "stock_target" field.
+func StockTargetEQ(v float64) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldStockTarget, v))
+}
+
+// StockTargetNEQ applies the NEQ predicate on the "stock_target" field.
+func StockTargetNEQ(v float64) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldStockTarget, v))
+}
+
+// StockTargetIn applies the In predicate on the "stock_target" field.
+func StockTargetIn(vs ...float64) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldStockTarget, vs...))
+}
+
+// StockTargetNotIn applies the NotIn predicate on the "stock_target" field.
+func StockTargetNotIn(vs ...float64) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldStockTarget, vs...))
+}
+
+// StockTargetGT applies the GT predicate on the "stock_target" field.
+func StockTargetGT(v float64) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldStockTarget, v))
+}
+
+// StockTargetGTE applies the GTE predicate on the "stock_target" field.
+func StockTargetGTE(v float64) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldStockTarget, v))
+}
+
+// StockTargetLT applies the LT predicate on the "stock_target" field.
+func StockTargetLT(v float64) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldStockTarget, v))
+}
+
+// StockTargetLTE applies the LTE predicate on the "stock_target" field.
+func StockTargetLTE(v float64) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldStockTarget, v))
+}
+
 // SerialNumberEQ applies the EQ predicate on the "serial_number" field.
 func SerialNumberEQ(v string) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldSerialNumber, v))
@@ -1014,6 +1229,16 @@ func WarrantyDetailsEqualFold(v string) predicate.Entity {
 // WarrantyDetailsContainsFold applies the ContainsFold predicate on the "warranty_details" field.
 func WarrantyDetailsContainsFold(v string) predicate.Entity {
 	return predicate.Entity(sql.FieldContainsFold(FieldWarrantyDetails, v))
+}
+
+// NotifyWarrantyExpirationEQ applies the EQ predicate on the "notify_warranty_expiration" field.
+func NotifyWarrantyExpirationEQ(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldNotifyWarrantyExpiration, v))
+}
+
+// NotifyWarrantyExpirationNEQ applies the NEQ predicate on the "notify_warranty_expiration" field.
+func NotifyWarrantyExpirationNEQ(v bool) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldNotifyWarrantyExpiration, v))
 }
 
 // PurchaseDateEQ applies the EQ predicate on the "purchase_date" field.

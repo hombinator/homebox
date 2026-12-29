@@ -31,20 +31,9 @@ jobs:
         run: pnpm run lint:ci
         working-directory: frontend
 
-      # Das Original bringt in v0.27.1 schon 192 Typfehler mit. Mehr duerfen es nicht
-      # werden. Sinkt die Zahl, ALT nachziehen.
       - name: Run Typecheck
+        run: pnpm run typecheck
         working-directory: frontend
-        env:
-          ALT: 192
-        run: |
-          pnpm run typecheck > /tmp/typen.log 2>&1 && ok=1 || ok=0
-          n=$(grep -c "error TS" /tmp/typen.log || true)
-          echo "Typfehler: $n (erlaubt: $ALT)"
-          if [ "$n" -gt "$ALT" ] || { [ "$n" -eq 0 ] && [ "$ok" -eq 0 ]; }; then
-            cat /tmp/typen.log
-            exit 1
-          fi
 
   integration-tests:
     name: Integration Tests

@@ -165,15 +165,11 @@
     return rest;
   }
 
-  const input = ref<HTMLElement | null>(null);
+  const input = ref<InstanceType<typeof Input> | null>(null);
 
   whenever(
     () => props.triggerFocus,
-    () => {
-      if (input.value) {
-        input.value.focus();
-      }
-    }
+    () => (input.value?.$el as HTMLInputElement | undefined)?.focus()
   );
 
   const value = useVModel(props, "modelValue");
@@ -194,20 +190,17 @@
     );
   });
 
+  // Only once it matters: close to the limit, or with too few or too many.
   const characterCountText = computed(() => {
     if (typeof value.value !== "string") {
       return "";
     }
 
-    if (props.maxLength !== -1) {
-      const minText = props.minLength !== -1 ? ` (${t("components.form.min_length", { min: props.minLength })})` : "";
-      return `${utf8Length(value.value)}/${props.maxLength}${minText}`;
+    const length = utf8Length(value.value);
+    if (props.maxLength !== -1 && length > props.maxLength * 0.8) {
+      return `${length}/${props.maxLength}`;
     }
 
-    if (props.minLength !== -1) {
-      return `${utf8Length(value.value)} (${t("components.form.min_length", { min: props.minLength })})`;
-    }
-
-    return "";
+    return hasLengthError.value ? t("components.form.min_length", { min: props.minLength }) : "";
   });
 </script>

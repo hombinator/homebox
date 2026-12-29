@@ -1,0 +1,34 @@
+{
+  // Cmd+Shift+B startet Backend (OrbStack) und Frontend. Danach http://localhost:3000
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Homebox Dev",
+      "dependsOn": ["Backend", "Frontend"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend",
+      "type": "shell",
+      "command": "./dev/backend.sh",
+      "isBackground": true,
+      "presentation": { "group": "dev", "panel": "dedicated" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend",
+      "type": "shell",
+      "command": "./dev/frontend.sh",
+      "isBackground": true,
+      "presentation": { "group": "dev", "panel": "dedicated" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Dev-Daten zurücksetzen",
+      "type": "shell",
+      "command": "docker compose -f compose.dev.yml down && rm -rf backend/.data",
+      "problemMatcher": []
+    }
+  ]
+}

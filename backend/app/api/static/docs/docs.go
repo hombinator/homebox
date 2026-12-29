@@ -295,6 +295,16 @@ const docTemplate = `{
                             "type": "string"
                         },
                         "collectionFormat": "multi",
+                        "description": "parent item IDs; matches direct children wherever they are stored",
+                        "name": "parentItemIds",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
                         "description": "entity type IDs; when provided this filter takes precedence over isLocation",
                         "name": "entityTypeIds",
                         "in": "query"
@@ -545,6 +555,7 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
+                "description": "Send a complete update payload. A name-only PUT can cause data loss.\nOmitting fields or tagIds removes all custom fields or tags, respectively.\nKeep each existing custom field's id. Omitting assetId resets the asset ID.\nOmitting parentId can unparent the entity. Omitting entityTypeId keeps its current type.",
                 "produces": [
                     "application/json"
                 ],
@@ -613,6 +624,7 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
+                "description": "Update quantity, parentId, locationId, entityTypeId or tagIds.\nPATCH leaves custom fields untouched. To rename an entity, change its\npurchase price or edit custom fields, use GET followed by a complete PUT.",
                 "produces": [
                     "application/json"
                 ],
@@ -1787,6 +1799,632 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/repo.TotalsByOrganizer"
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/history": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Who changed what, newest first.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "History"
+                ],
+                "summary": "Get History",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "entries per page, at most 500",
+                        "name": "pageSize",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "only this entity",
+                        "name": "entityId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "only changes by this user",
+                        "name": "userId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "enum": [
+                                "created",
+                                "deleted",
+                                "stock",
+                                "moved",
+                                "updated",
+                                "imported",
+                                "wiped"
+                            ],
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "only these kinds",
+                        "name": "kind",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "also the changes made by undoing others",
+                        "name": "includeUndo",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.PaginationResult-repo_EntityEvent"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/history/{id}/undo": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Fails with 409 if the value was changed again since. Of the stock only the\ndifference is taken back, so later changes to it stay.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "History"
+                ],
+                "summary": "Undo Change",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Entry ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.EntityEvent"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/label-templates": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Label Templates"
+                ],
+                "summary": "Get All Label Templates",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.LabelTemplateSummary"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Label Templates"
+                ],
+                "summary": "Create Label Template",
+                "parameters": [
+                    {
+                        "description": "Template Data",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.LabelTemplateCreate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.LabelTemplateOut"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/label-templates/barcode-formats": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Label Templates"
+                ],
+                "summary": "Get Supported Barcode Formats",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/labelmaker.BarcodeFormatInfo"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/label-templates/presets": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Label Templates"
+                ],
+                "summary": "Get Label Size Presets",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/labelmaker.LabelPreset"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/label-templates/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Label Templates"
+                ],
+                "summary": "Get Label Template",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Template ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.LabelTemplateOut"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Label Templates"
+                ],
+                "summary": "Update Label Template",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Template ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Template Data",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.LabelTemplateUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.LabelTemplateOut"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Label Templates"
+                ],
+                "summary": "Delete Label Template",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Template ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/label-templates/{id}/duplicate": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Label Templates"
+                ],
+                "summary": "Duplicate Label Template",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Template ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.LabelTemplateOut"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/label-templates/{id}/preview": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "image/png"
+                ],
+                "tags": [
+                    "Label Templates"
+                ],
+                "summary": "Preview Label Template",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Template ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/label-templates/{id}/print": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Label Templates"
+                ],
+                "summary": "Print Labels",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Template ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Print request",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.LabelTemplatePrintRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.LabelTemplatePrintResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/label-templates/{id}/print-locations": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Label Templates"
+                ],
+                "summary": "Print Location Labels",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Template ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Print request",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.LabelTemplatePrintLocationsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.LabelTemplatePrintResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/label-templates/{id}/render": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "image/png",
+                    "application/pdf"
+                ],
+                "tags": [
+                    "Label Templates"
+                ],
+                "summary": "Render Label for Items",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Template ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Items to render",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.LabelTemplateRenderRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/label-templates/{id}/render-assets": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Renders one label per asset ID in the range. Asset IDs that no entity has yet get a label with only the asset ID and asset URL, for pre-printing tags.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "image/png",
+                    "application/pdf"
+                ],
+                "tags": [
+                    "Label Templates"
+                ],
+                "summary": "Render Labels for an Asset ID Range",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Template ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Asset range to render",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.LabelTemplateRenderAssetsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/label-templates/{id}/render-locations": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "image/png",
+                    "application/pdf"
+                ],
+                "tags": [
+                    "Label Templates"
+                ],
+                "summary": "Render Label for Locations",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Template ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Locations to render",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.LabelTemplateRenderLocationsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
                         }
                     }
                 }
@@ -3139,6 +3777,189 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/users/self/federated-credentials": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "User"
+                ],
+                "summary": "List Federated Credentials",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.FederatedCredentialOut"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "User"
+                ],
+                "summary": "Create Federated Credential",
+                "parameters": [
+                    {
+                        "description": "Federated Credential Data",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.FederatedCredentialCreate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.FederatedCredentialOut"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/users/self/federated-credentials/config": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "User"
+                ],
+                "summary": "Get Workload Identity Settings",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.WorkloadIdentityConfigOut"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/users/self/federated-credentials/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "User"
+                ],
+                "summary": "Delete Federated Credential",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Federated Credential ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/users/self/oidc/link": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Confirms the current password and starts an OIDC flow whose callback links the returned identity to the signed-in account.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "User"
+                ],
+                "summary": "Start linking an SSO identity",
+                "parameters": [
+                    {
+                        "description": "Current password",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.OIDCPasswordConfirm"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.OIDCLinkStartOut"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/users/self/oidc/unlink": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Confirms the current password and removes the OIDC identity linked to the signed-in account.",
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "User"
+                ],
+                "summary": "Unlink the SSO identity",
+                "parameters": [
+                    {
+                        "description": "Current password",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.OIDCPasswordConfirm"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/users/self/settings": {
             "get": {
                 "security": [
@@ -3218,6 +4039,59 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/users/token-exchange": {
+            "post": {
+                "description": "Workload identity federation (RFC 8693 token exchange). Send a JWT from an\nissuer the server trusts, plus the ID of a federated credential, as\napplication/x-www-form-urlencoded or JSON. If the token matches the\ncredential, a short-lived bearer token acting as the credential's owner is\nreturned. Errors use the OAuth error shape, e.g. {\"error\": \"invalid_grant\"}.",
+                "consumes": [
+                    "application/x-www-form-urlencoded",
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Exchange A Workload Token",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "urn:ietf:params:oauth:grant-type:token-exchange",
+                        "name": "grant_type",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "The workload's JWT",
+                        "name": "subject_token",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "urn:ietf:params:oauth:token-type:jwt (default) or urn:ietf:params:oauth:token-type:id_token",
+                        "name": "subject_token_type",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Federated credential ID",
+                        "name": "client_id",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.TokenExchangeResponse"
                         }
                     }
                 }
@@ -3527,6 +4401,10 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "floor": {
+                    "description": "Floor holds the value of the \"floor\" field.",
+                    "type": "integer"
+                },
                 "id": {
                     "description": "ID of the ent.",
                     "type": "string"
@@ -3558,6 +4436,10 @@ const docTemplate = `{
                 "notes": {
                     "description": "Notes holds the value of the \"notes\" field.",
                     "type": "string"
+                },
+                "notify_warranty_expiration": {
+                    "description": "NotifyWarrantyExpiration holds the value of the \"notify_warranty_expiration\" field.",
+                    "type": "boolean"
                 },
                 "purchase_date": {
                     "description": "PurchaseDate holds the value of the \"purchase_date\" field.",
@@ -3594,6 +4476,26 @@ const docTemplate = `{
                 "sold_to": {
                     "description": "SoldTo holds the value of the \"sold_to\" field.",
                     "type": "string"
+                },
+                "stock_level": {
+                    "description": "StockLevel holds the value of the \"stock_level\" field.",
+                    "type": "integer"
+                },
+                "stock_min": {
+                    "description": "StockMin holds the value of the \"stock_min\" field.",
+                    "type": "number"
+                },
+                "stock_mode": {
+                    "description": "StockMode holds the value of the \"stock_mode\" field.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/entity.StockMode"
+                        }
+                    ]
+                },
+                "stock_target": {
+                    "description": "StockTarget holds the value of the \"stock_target\" field.",
+                    "type": "number"
                 },
                 "sync_child_entity_locations": {
                     "description": "SyncChildEntityLocations holds the value of the \"sync_child_entity_locations\" field.",
@@ -3689,6 +4591,111 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/ent.Tag"
                     }
+                }
+            }
+        },
+        "ent.EntityEvent": {
+            "type": "object",
+            "properties": {
+                "changes": {
+                    "description": "Changes holds the value of the \"changes\" field.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/types.EntityChange"
+                    }
+                },
+                "count": {
+                    "description": "Count holds the value of the \"count\" field.",
+                    "type": "integer"
+                },
+                "created_at": {
+                    "description": "CreatedAt holds the value of the \"created_at\" field.",
+                    "type": "string"
+                },
+                "edges": {
+                    "description": "Edges holds the relations/edges for other nodes in the graph.\nThe values are being populated by the EntityEventQuery when eager-loading is set.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.EntityEventEdges"
+                        }
+                    ]
+                },
+                "entity_id": {
+                    "description": "EntityID holds the value of the \"entity_id\" field.",
+                    "type": "string"
+                },
+                "entity_name": {
+                    "description": "EntityName holds the value of the \"entity_name\" field.",
+                    "type": "string"
+                },
+                "group_id": {
+                    "description": "GroupID holds the value of the \"group_id\" field.",
+                    "type": "string"
+                },
+                "happened_at": {
+                    "description": "HappenedAt holds the value of the \"happened_at\" field.",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID of the ent.",
+                    "type": "string"
+                },
+                "is_location": {
+                    "description": "IsLocation holds the value of the \"is_location\" field.",
+                    "type": "boolean"
+                },
+                "kind": {
+                    "description": "Kind holds the value of the \"kind\" field.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/entityevent.Kind"
+                        }
+                    ]
+                },
+                "place_id": {
+                    "description": "PlaceID holds the value of the \"place_id\" field.",
+                    "type": "string"
+                },
+                "place_name": {
+                    "description": "PlaceName holds the value of the \"place_name\" field.",
+                    "type": "string"
+                },
+                "undo_of": {
+                    "description": "UndoOf holds the value of the \"undo_of\" field.",
+                    "type": "string"
+                },
+                "undone_at": {
+                    "description": "UndoneAt holds the value of the \"undone_at\" field.",
+                    "type": "string"
+                },
+                "undone_by": {
+                    "description": "UndoneBy holds the value of the \"undone_by\" field.",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "description": "UpdatedAt holds the value of the \"updated_at\" field.",
+                    "type": "string"
+                },
+                "user_id": {
+                    "description": "UserID holds the value of the \"user_id\" field.",
+                    "type": "string"
+                },
+                "user_name": {
+                    "description": "UserName holds the value of the \"user_name\" field.",
+                    "type": "string"
+                }
+            }
+        },
+        "ent.EntityEventEdges": {
+            "type": "object",
+            "properties": {
+                "group": {
+                    "description": "Group holds the value of the group edge.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.Group"
+                        }
+                    ]
                 }
             }
         },
@@ -3881,6 +4888,10 @@ const docTemplate = `{
         "ent.EntityType": {
             "type": "object",
             "properties": {
+                "color": {
+                    "description": "Color holds the value of the \"color\" field.",
+                    "type": "string"
+                },
                 "created_at": {
                     "description": "CreatedAt holds the value of the \"created_at\" field.",
                     "type": "string"
@@ -4021,6 +5032,128 @@ const docTemplate = `{
                 }
             }
         },
+        "ent.FederatedCredential": {
+            "type": "object",
+            "properties": {
+                "audience": {
+                    "description": "Audience holds the value of the \"audience\" field.",
+                    "type": "string"
+                },
+                "claim_conditions": {
+                    "description": "ClaimConditions holds the value of the \"claim_conditions\" field.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "created_at": {
+                    "description": "CreatedAt holds the value of the \"created_at\" field.",
+                    "type": "string"
+                },
+                "edges": {
+                    "description": "Edges holds the relations/edges for other nodes in the graph.\nThe values are being populated by the FederatedCredentialQuery when eager-loading is set.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.FederatedCredentialEdges"
+                        }
+                    ]
+                },
+                "id": {
+                    "description": "ID of the ent.",
+                    "type": "string"
+                },
+                "issuer": {
+                    "description": "Issuer holds the value of the \"issuer\" field.",
+                    "type": "string"
+                },
+                "last_used_at": {
+                    "description": "LastUsedAt holds the value of the \"last_used_at\" field.",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name holds the value of the \"name\" field.",
+                    "type": "string"
+                },
+                "subject": {
+                    "description": "Subject holds the value of the \"subject\" field.",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "description": "UpdatedAt holds the value of the \"updated_at\" field.",
+                    "type": "string"
+                },
+                "user_id": {
+                    "description": "UserID holds the value of the \"user_id\" field.",
+                    "type": "string"
+                }
+            }
+        },
+        "ent.FederatedCredentialEdges": {
+            "type": "object",
+            "properties": {
+                "tokens": {
+                    "description": "Tokens holds the value of the tokens edge.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ent.FederatedToken"
+                    }
+                },
+                "user": {
+                    "description": "User holds the value of the user edge.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.User"
+                        }
+                    ]
+                }
+            }
+        },
+        "ent.FederatedToken": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "description": "CreatedAt holds the value of the \"created_at\" field.",
+                    "type": "string"
+                },
+                "credential_id": {
+                    "description": "CredentialID holds the value of the \"credential_id\" field.",
+                    "type": "string"
+                },
+                "edges": {
+                    "description": "Edges holds the relations/edges for other nodes in the graph.\nThe values are being populated by the FederatedTokenQuery when eager-loading is set.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.FederatedTokenEdges"
+                        }
+                    ]
+                },
+                "expires_at": {
+                    "description": "ExpiresAt holds the value of the \"expires_at\" field.",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID of the ent.",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "description": "UpdatedAt holds the value of the \"updated_at\" field.",
+                    "type": "string"
+                }
+            }
+        },
+        "ent.FederatedTokenEdges": {
+            "type": "object",
+            "properties": {
+                "credential": {
+                    "description": "Credential holds the value of the credential edge.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.FederatedCredential"
+                        }
+                    ]
+                }
+            }
+        },
         "ent.Group": {
             "type": "object",
             "properties": {
@@ -4064,6 +5197,13 @@ const docTemplate = `{
                         "$ref": "#/definitions/ent.Entity"
                     }
                 },
+                "entity_events": {
+                    "description": "EntityEvents holds the value of the entity_events edge.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ent.EntityEvent"
+                    }
+                },
                 "entity_templates": {
                     "description": "EntityTemplates holds the value of the entity_templates edge.",
                     "type": "array",
@@ -4090,6 +5230,13 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/ent.GroupInvitationToken"
+                    }
+                },
+                "label_templates": {
+                    "description": "LabelTemplates holds the value of the label_templates edge.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ent.LabelTemplate"
                     }
                 },
                 "notifiers": {
@@ -4170,6 +5317,109 @@ const docTemplate = `{
                     "allOf": [
                         {
                             "$ref": "#/definitions/ent.Group"
+                        }
+                    ]
+                }
+            }
+        },
+        "ent.LabelTemplate": {
+            "type": "object",
+            "properties": {
+                "canvas_data": {
+                    "description": "Fabric.js compatible canvas JSON",
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "created_at": {
+                    "description": "CreatedAt holds the value of the \"created_at\" field.",
+                    "type": "string"
+                },
+                "description": {
+                    "description": "Description holds the value of the \"description\" field.",
+                    "type": "string"
+                },
+                "dpi": {
+                    "description": "Output DPI for rendering",
+                    "type": "integer"
+                },
+                "edges": {
+                    "description": "Edges holds the relations/edges for other nodes in the graph.\nThe values are being populated by the LabelTemplateQuery when eager-loading is set.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.LabelTemplateEdges"
+                        }
+                    ]
+                },
+                "height": {
+                    "description": "Label height in mm",
+                    "type": "number"
+                },
+                "id": {
+                    "description": "ID of the ent.",
+                    "type": "string"
+                },
+                "is_shared": {
+                    "description": "Whether template is shared with group",
+                    "type": "boolean"
+                },
+                "name": {
+                    "description": "Name holds the value of the \"name\" field.",
+                    "type": "string"
+                },
+                "offset_x": {
+                    "description": "Horizontal print offset in mm; positive moves labels right",
+                    "type": "number"
+                },
+                "offset_y": {
+                    "description": "Vertical print offset in mm; positive moves labels down",
+                    "type": "number"
+                },
+                "output_format": {
+                    "description": "Output format: png, pdf",
+                    "type": "string"
+                },
+                "owner_id": {
+                    "description": "User who created this template",
+                    "type": "string"
+                },
+                "preset": {
+                    "description": "Preset size key like 'brother_dk2205'",
+                    "type": "string"
+                },
+                "sheet_layout": {
+                    "description": "Custom sheet layout (page size, grid, margins, gaps in mm); overrides the preset's",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/labelmaker.SheetLayout"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "description": "UpdatedAt holds the value of the \"updated_at\" field.",
+                    "type": "string"
+                },
+                "width": {
+                    "description": "Label width in mm",
+                    "type": "number"
+                }
+            }
+        },
+        "ent.LabelTemplateEdges": {
+            "type": "object",
+            "properties": {
+                "group": {
+                    "description": "Group holds the value of the group edge.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.Group"
+                        }
+                    ]
+                },
+                "owner": {
+                    "description": "Owner holds the value of the owner edge.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.User"
                         }
                     ]
                 }
@@ -4581,11 +5831,25 @@ const docTemplate = `{
                         "$ref": "#/definitions/ent.AuthTokens"
                     }
                 },
+                "federated_credentials": {
+                    "description": "FederatedCredentials holds the value of the federated_credentials edge.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ent.FederatedCredential"
+                    }
+                },
                 "groups": {
                     "description": "Groups holds the value of the groups edge.",
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/ent.Group"
+                    }
+                },
+                "label_templates": {
+                    "description": "LabelTemplates holds the value of the label_templates edge.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ent.LabelTemplate"
                     }
                 },
                 "notifiers": {
@@ -4661,6 +5925,42 @@ const docTemplate = `{
                 }
             }
         },
+        "entity.StockMode": {
+            "type": "string",
+            "enum": [
+                "none",
+                "none",
+                "count",
+                "level"
+            ],
+            "x-enum-varnames": [
+                "DefaultStockMode",
+                "StockModeNone",
+                "StockModeCount",
+                "StockModeLevel"
+            ]
+        },
+        "entityevent.Kind": {
+            "type": "string",
+            "enum": [
+                "created",
+                "deleted",
+                "stock",
+                "moved",
+                "updated",
+                "imported",
+                "wiped"
+            ],
+            "x-enum-varnames": [
+                "KindCreated",
+                "KindDeleted",
+                "KindStock",
+                "KindMoved",
+                "KindUpdated",
+                "KindImported",
+                "KindWiped"
+            ]
+        },
         "entityfield.Type": {
             "type": "string",
             "enum": [
@@ -4705,6 +6005,171 @@ const docTemplate = `{
                 "StatusCompleted",
                 "StatusFailed"
             ]
+        },
+        "labelmaker.BarcodeFormat": {
+            "type": "string",
+            "enum": [
+                "qr",
+                "code128",
+                "code39",
+                "datamatrix",
+                "ean13",
+                "ean8",
+                "upca"
+            ],
+            "x-enum-varnames": [
+                "BarcodeQR",
+                "BarcodeCode128",
+                "BarcodeCode39",
+                "BarcodeDataMatrix",
+                "BarcodeEAN13",
+                "BarcodeEAN8",
+                "BarcodeUPCA"
+            ]
+        },
+        "labelmaker.BarcodeFormatInfo": {
+            "type": "object",
+            "properties": {
+                "contentType": {
+                    "description": "What kind of content this format supports",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/labelmaker.ContentType"
+                        }
+                    ]
+                },
+                "description": {
+                    "type": "string"
+                },
+                "format": {
+                    "$ref": "#/definitions/labelmaker.BarcodeFormat"
+                },
+                "is2D": {
+                    "type": "boolean"
+                },
+                "maxLength": {
+                    "description": "0 means variable/unlimited",
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "labelmaker.ContentType": {
+            "type": "string",
+            "enum": [
+                "any",
+                "alphanumeric",
+                "numeric"
+            ],
+            "x-enum-comments": {
+                "ContentTypeAlphanumeric": "Letters, numbers, limited symbols",
+                "ContentTypeAny": "Can encode any text (URLs, names, etc.)",
+                "ContentTypeNumeric": "Digits only"
+            },
+            "x-enum-descriptions": [
+                "Can encode any text (URLs, names, etc.)",
+                "Letters, numbers, limited symbols",
+                "Digits only"
+            ],
+            "x-enum-varnames": [
+                "ContentTypeAny",
+                "ContentTypeAlphanumeric",
+                "ContentTypeNumeric"
+            ]
+        },
+        "labelmaker.LabelPreset": {
+            "type": "object",
+            "properties": {
+                "brand": {
+                    "type": "string"
+                },
+                "continuous": {
+                    "description": "Whether this is continuous tape",
+                    "type": "boolean"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "height": {
+                    "description": "Height in mm",
+                    "type": "number"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "sheetLayout": {
+                    "description": "Sheet layout information (for Avery-style sheet labels)\nIf SheetLayout is set, labels are arranged on a printable sheet",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/labelmaker.SheetLayout"
+                        }
+                    ]
+                },
+                "twoColor": {
+                    "description": "Whether this supports two-color printing (black/red)",
+                    "type": "boolean"
+                },
+                "width": {
+                    "description": "Width in mm",
+                    "type": "number"
+                }
+            }
+        },
+        "labelmaker.SheetLayout": {
+            "type": "object",
+            "properties": {
+                "columns": {
+                    "description": "Number of labels across",
+                    "type": "integer",
+                    "maximum": 50,
+                    "minimum": 1
+                },
+                "gutterH": {
+                    "description": "Horizontal gap between labels in mm",
+                    "type": "number",
+                    "maximum": 500,
+                    "minimum": 0
+                },
+                "gutterV": {
+                    "description": "Vertical gap between labels in mm",
+                    "type": "number",
+                    "maximum": 500,
+                    "minimum": 0
+                },
+                "marginLeft": {
+                    "description": "Left margin in mm",
+                    "type": "number",
+                    "maximum": 500,
+                    "minimum": 0
+                },
+                "marginTop": {
+                    "description": "Top margin in mm",
+                    "type": "number",
+                    "maximum": 500,
+                    "minimum": 0
+                },
+                "pageHeight": {
+                    "description": "Sheet height in mm (e.g., 279.4 for Letter, 297 for A4)",
+                    "type": "number",
+                    "maximum": 1000
+                },
+                "pageWidth": {
+                    "description": "Sheet width in mm (e.g., 215.9 for Letter, 210 for A4)",
+                    "type": "number",
+                    "maximum": 1000
+                },
+                "rows": {
+                    "description": "Number of labels down",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 1
+                }
+            }
         },
         "repo.APIKeyCreate": {
             "type": "object",
@@ -4782,6 +6247,14 @@ const docTemplate = `{
                 "barcode": {
                     "type": "string"
                 },
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EntityFieldData"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "imageBase64": {
                     "type": "string"
                 },
@@ -4835,7 +6308,17 @@ const docTemplate = `{
                     "maxLength": 1000
                 },
                 "entityTypeId": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EntityFieldData"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "locationId": {
                     "description": "Only needed when ParentID is another item and this lives elsewhere (#1688).",
@@ -4865,8 +6348,57 @@ const docTemplate = `{
                     "type": "string",
                     "x-nullable": true
                 },
+                "purchaseDate": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "purchaseFrom": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "purchasePrice": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "quantity": {
                     "type": "number"
+                },
+                "stockLevel": {
+                    "description": "StockLevel is how full the opened unit is, in percent.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMin": {
+                    "description": "StockMin is the number of units left at which to restock. With \"level\"\nit counts the unopened ones.",
+                    "type": "number",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMode": {
+                    "description": "StockMode is \"none\", \"count\" for plain units, or \"level\" for units that\nare opened and used up one after the other.",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "count",
+                        "level"
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockTarget": {
+                    "description": "StockTarget is the number of units after restocking, 0 if unset.",
+                    "type": "number",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "tagIds": {
                     "description": "Edges",
@@ -4874,11 +6406,107 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "warrantyExpires": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                }
+            }
+        },
+        "repo.EntityEvent": {
+            "type": "object",
+            "properties": {
+                "canUndo": {
+                    "type": "boolean"
+                },
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/types.EntityChange"
+                    }
+                },
+                "count": {
+                    "description": "Count is how many changes were combined, or how many entities it was about.",
+                    "type": "integer"
+                },
+                "entityExists": {
+                    "description": "EntityExists is false once the entity was deleted.",
+                    "type": "boolean"
+                },
+                "entityId": {
+                    "description": "The names are the ones from back then.",
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "entityName": {
+                    "type": "string"
+                },
+                "happenedAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "isLocation": {
+                    "type": "boolean"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "created",
+                        "deleted",
+                        "stock",
+                        "moved",
+                        "updated",
+                        "imported",
+                        "wiped"
+                    ]
+                },
+                "placeId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "placeName": {
+                    "type": "string"
+                },
+                "stockMode": {
+                    "description": "StockMode is how the stock of the entity is tracked now.",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "count",
+                        "level"
+                    ]
+                },
+                "undoOf": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "undoneAt": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "undoneBy": {
+                    "type": "string"
+                },
+                "userId": {
+                    "type": "string"
+                },
+                "userName": {
+                    "type": "string"
                 }
             }
         },
         "repo.EntityFieldData": {
             "type": "object",
+            "required": [
+                "name"
+            ],
             "properties": {
                 "booleanValue": {
                     "type": "boolean"
@@ -4967,6 +6595,12 @@ const docTemplate = `{
                         "$ref": "#/definitions/repo.EntityFieldData"
                     }
                 },
+                "floor": {
+                    "description": "Floor of a location, see EntityFloorUpdate",
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "id": {
                     "type": "string"
                 },
@@ -5011,12 +6645,18 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "needsRestock": {
+                    "description": "NeedsRestock is derived from the stock fields and the quantity.",
+                    "type": "boolean"
+                },
                 "notes": {
                     "description": "Extras",
                     "type": "string"
                 },
+                "notifyWarrantyExpiration": {
+                    "type": "boolean"
+                },
                 "parent": {
-                    "description": "Edges",
                     "allOf": [
                         {
                             "$ref": "#/definitions/repo.EntitySummary"
@@ -5054,6 +6694,24 @@ const docTemplate = `{
                 "soldTo": {
                     "type": "string"
                 },
+                "stockLevel": {
+                    "type": "integer"
+                },
+                "stockMin": {
+                    "type": "number"
+                },
+                "stockMode": {
+                    "description": "Stock, see EntityStockUpdate",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "count",
+                        "level"
+                    ]
+                },
+                "stockTarget": {
+                    "type": "number"
+                },
                 "syncChildEntityLocations": {
                     "type": "boolean"
                 },
@@ -5085,8 +6743,22 @@ const docTemplate = `{
         "repo.EntityPatch": {
             "type": "object",
             "properties": {
+                "clearFloor": {
+                    "description": "ClearFloor removes the floor and wins over Floor.",
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "entityTypeId": {
                     "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "floor": {
+                    "description": "Floor is 0 for the ground floor, negative below it and 100 for the attic.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": -9,
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -5105,6 +6777,45 @@ const docTemplate = `{
                 },
                 "quantity": {
                     "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "quantityDelta": {
+                    "description": "QuantityDelta adds to the quantity, or removes from it down to 0. Unlike\nQuantity it gets along with others changing the stock at the same time,\nand wins over it.",
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockLevel": {
+                    "description": "StockLevel is how full the opened unit is, in percent.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMin": {
+                    "description": "StockMin is the number of units left at which to restock. With \"level\"\nit counts the unopened ones.",
+                    "type": "number",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMode": {
+                    "description": "StockMode is \"none\", \"count\" for plain units, or \"level\" for units that\nare opened and used up one after the other.",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "count",
+                        "level"
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockTarget": {
+                    "description": "StockTarget is the number of units after restocking, 0 if unset.",
+                    "type": "number",
+                    "minimum": 0,
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -5168,6 +6879,12 @@ const docTemplate = `{
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "floor": {
+                    "description": "Floor of a location, see EntityFloorUpdate",
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "id": {
                     "type": "string"
                 },
@@ -5183,8 +6900,22 @@ const docTemplate = `{
                     "description": "Container-specific (populated when querying locations)",
                     "type": "number"
                 },
+                "location": {
+                    "description": "Location is set only when this entity has its own location, i.e. it is\nstored somewhere other than its parent item. Unlike EntityOut.Location\nit is not resolved, which would cost an ancestor walk per row.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EntitySummary"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "name": {
                     "type": "string"
+                },
+                "needsRestock": {
+                    "description": "NeedsRestock is derived from the stock fields and the quantity.",
+                    "type": "boolean"
                 },
                 "parent": {
                     "description": "Edges",
@@ -5205,6 +6936,24 @@ const docTemplate = `{
                 "soldDate": {
                     "description": "Sale details",
                     "type": "string"
+                },
+                "stockLevel": {
+                    "type": "integer"
+                },
+                "stockMin": {
+                    "type": "number"
+                },
+                "stockMode": {
+                    "description": "Stock, see EntityStockUpdate",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "count",
+                        "level"
+                    ]
+                },
+                "stockTarget": {
+                    "type": "number"
                 },
                 "tags": {
                     "type": "array",
@@ -5499,11 +7248,18 @@ const docTemplate = `{
         "repo.EntityTypeCreate": {
             "type": "object",
             "properties": {
+                "color": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "defaultTemplateId": {
                     "type": "string"
                 },
                 "icon": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "isLocation": {
                     "type": "boolean"
@@ -5516,6 +7272,11 @@ const docTemplate = `{
         "repo.EntityTypeSummary": {
             "type": "object",
             "properties": {
+                "color": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "createdAt": {
                     "type": "string"
                 },
@@ -5529,7 +7290,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "icon": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "id": {
                     "type": "string"
@@ -5548,11 +7311,18 @@ const docTemplate = `{
         "repo.EntityTypeUpdate": {
             "type": "object",
             "properties": {
+                "color": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "defaultTemplateId": {
                     "type": "string"
                 },
                 "icon": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "id": {
                     "type": "string"
@@ -5577,18 +7347,34 @@ const docTemplate = `{
                 "assetId": {
                     "type": "string"
                 },
+                "clearFloor": {
+                    "description": "ClearFloor removes the floor and wins over Floor.",
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "description": {
                     "type": "string",
                     "maxLength": 1000
                 },
                 "entityTypeId": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "fields": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/repo.EntityFieldData"
                     }
+                },
+                "floor": {
+                    "description": "Floor is 0 for the ground floor, negative below it and 100 for the attic.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": -9,
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "id": {
                     "type": "string"
@@ -5620,6 +7406,9 @@ const docTemplate = `{
                 "notes": {
                     "description": "Extras",
                     "type": "string"
+                },
+                "notifyWarrantyExpiration": {
+                    "type": "boolean"
                 },
                 "parentId": {
                     "type": "string",
@@ -5661,6 +7450,39 @@ const docTemplate = `{
                 "soldTo": {
                     "type": "string",
                     "maxLength": 255
+                },
+                "stockLevel": {
+                    "description": "StockLevel is how full the opened unit is, in percent.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMin": {
+                    "description": "StockMin is the number of units left at which to restock. With \"level\"\nit counts the unopened ones.",
+                    "type": "number",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMode": {
+                    "description": "StockMode is \"none\", \"count\" for plain units, or \"level\" for units that\nare opened and used up one after the other.",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "count",
+                        "level"
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockTarget": {
+                    "description": "StockTarget is the number of units after restocking, 0 if unset.",
+                    "type": "number",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "syncChildEntityLocations": {
                     "type": "boolean"
@@ -5712,6 +7534,80 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.FederatedCredentialCreate": {
+            "type": "object",
+            "required": [
+                "audience",
+                "issuer",
+                "name",
+                "subject"
+            ],
+            "properties": {
+                "audience": {
+                    "type": "string",
+                    "maxLength": 1024,
+                    "minLength": 1
+                },
+                "claimConditions": {
+                    "description": "ClaimConditions are extra claims the token must carry, each compared\nexactly against its string value, e.g. {\"environment\": \"production\"}.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "issuer": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "minLength": 1
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "minLength": 1
+                },
+                "subject": {
+                    "type": "string",
+                    "maxLength": 1024,
+                    "minLength": 1
+                }
+            }
+        },
+        "repo.FederatedCredentialOut": {
+            "type": "object",
+            "properties": {
+                "audience": {
+                    "type": "string"
+                },
+                "claimConditions": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "issuer": {
+                    "type": "string"
+                },
+                "lastUsedAt": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "name": {
+                    "type": "string"
+                },
+                "subject": {
+                    "type": "string"
+                },
+                "userId": {
                     "type": "string"
                 }
             }
@@ -5830,6 +7726,253 @@ const docTemplate = `{
                 },
                 "type": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.LabelTemplateCreate": {
+            "type": "object",
+            "required": [
+                "height",
+                "name",
+                "width"
+            ],
+            "properties": {
+                "canvasData": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "dpi": {
+                    "type": "integer",
+                    "maximum": 1200,
+                    "minimum": 72
+                },
+                "height": {
+                    "type": "number",
+                    "maximum": 1000
+                },
+                "isShared": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "minLength": 1
+                },
+                "offsetX": {
+                    "type": "number",
+                    "maximum": 50,
+                    "minimum": -50
+                },
+                "offsetY": {
+                    "type": "number",
+                    "maximum": 50,
+                    "minimum": -50
+                },
+                "outputFormat": {
+                    "type": "string",
+                    "enum": [
+                        "png",
+                        "pdf"
+                    ]
+                },
+                "preset": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "sheetLayout": {
+                    "description": "SheetLayout overrides the preset's page layout; null follows the preset",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/labelmaker.SheetLayout"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "width": {
+                    "type": "number",
+                    "maximum": 1000
+                }
+            }
+        },
+        "repo.LabelTemplateOut": {
+            "type": "object",
+            "properties": {
+                "canvasData": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "dpi": {
+                    "type": "integer"
+                },
+                "height": {
+                    "type": "number"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "isOwner": {
+                    "type": "boolean"
+                },
+                "isShared": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "offsetX": {
+                    "type": "number"
+                },
+                "offsetY": {
+                    "type": "number"
+                },
+                "outputFormat": {
+                    "type": "string"
+                },
+                "ownerId": {
+                    "type": "string"
+                },
+                "preset": {
+                    "type": "string"
+                },
+                "sheetLayout": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/labelmaker.SheetLayout"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "width": {
+                    "type": "number"
+                }
+            }
+        },
+        "repo.LabelTemplateSummary": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "height": {
+                    "type": "number"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "isOwner": {
+                    "type": "boolean"
+                },
+                "isShared": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "preset": {
+                    "type": "string"
+                },
+                "sheetLayout": {
+                    "description": "SheetLayout is the template's own page layout, null when it follows the preset",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/labelmaker.SheetLayout"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "width": {
+                    "type": "number"
+                }
+            }
+        },
+        "repo.LabelTemplateUpdate": {
+            "type": "object",
+            "required": [
+                "height",
+                "name",
+                "width"
+            ],
+            "properties": {
+                "canvasData": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "dpi": {
+                    "type": "integer",
+                    "maximum": 1200,
+                    "minimum": 72
+                },
+                "height": {
+                    "type": "number",
+                    "maximum": 1000
+                },
+                "id": {
+                    "type": "string"
+                },
+                "isShared": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "minLength": 1
+                },
+                "offsetX": {
+                    "type": "number",
+                    "maximum": 50,
+                    "minimum": -50
+                },
+                "offsetY": {
+                    "type": "number",
+                    "maximum": 50,
+                    "minimum": -50
+                },
+                "outputFormat": {
+                    "type": "string",
+                    "enum": [
+                        "png",
+                        "pdf"
+                    ]
+                },
+                "preset": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "sheetLayout": {
+                    "description": "SheetLayout overrides the preset's page layout; null follows the preset",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/labelmaker.SheetLayout"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "width": {
+                    "type": "number",
+                    "maximum": 1000
                 }
             }
         },
@@ -6014,6 +8157,26 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.PaginationResult-repo_EntityEvent": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EntityEvent"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "pageSize": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.PaginationResult-repo_EntitySummary": {
             "type": "object",
             "properties": {
@@ -6171,7 +8334,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "booleanValue": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "id": {
                     "type": "string"
@@ -6180,13 +8345,17 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "numberValue": {
-                    "type": "integer"
+                    "type": "integer",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "textValue": {
                     "type": "string"
                 },
                 "timeValue": {
-                    "type": "string"
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "type": {
                     "type": "string"
@@ -6238,6 +8407,16 @@ const docTemplate = `{
                         "$ref": "#/definitions/repo.TreeItem"
                     }
                 },
+                "color": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "icon": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "id": {
                     "type": "string"
                 },
@@ -6263,6 +8442,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "hasPassword": {
+                    "type": "boolean"
                 },
                 "id": {
                     "type": "string"
@@ -6371,6 +8553,24 @@ const docTemplate = `{
                 }
             }
         },
+        "services.WorkloadIdentityConfigOut": {
+            "type": "object",
+            "properties": {
+                "allowedIssuers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "maxTokenLifetimeSeconds": {
+                    "description": "MaxTokenLifetimeSeconds is the longest an exchanged token can live.",
+                    "type": "integer"
+                }
+            }
+        },
         "templatefield.Type": {
             "type": "string",
             "enum": [
@@ -6385,6 +8585,42 @@ const docTemplate = `{
                 "TypeBoolean",
                 "TypeTime"
             ]
+        },
+        "types.EntityChange": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "description": "Field is the JSON name of the value, or \"custom\" for a custom field.",
+                    "type": "string"
+                },
+                "from": {
+                    "description": "From and To are the values as text: numbers with a decimal point, dates\nas YYYY-MM-DD, booleans as true or false, and references by name.",
+                    "type": "string"
+                },
+                "fromIds": {
+                    "description": "FromIDs and ToIDs are what a reference, such as a parent or tags, points to.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-omitempty": true
+                },
+                "name": {
+                    "description": "Name is the name of the custom field.",
+                    "type": "string",
+                    "x-omitempty": true
+                },
+                "to": {
+                    "type": "string"
+                },
+                "toIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-omitempty": true
+                }
+            }
         },
         "usergroup.Role": {
             "type": "string",
@@ -6499,8 +8735,28 @@ const docTemplate = `{
                     "description": "EntityTypeID is the entity type selected by the user. When set it takes\nprecedence; when empty the repository falls back to the group's default.",
                     "type": "string"
                 },
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EntityFieldData"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "locationId": {
                     "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "manufacturer": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "modelNumber": {
+                    "type": "string",
+                    "maxLength": 255,
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -6512,14 +8768,68 @@ const docTemplate = `{
                 "parentId": {
                     "type": "string"
                 },
+                "purchaseDate": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "purchaseFrom": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "purchasePrice": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "quantity": {
                     "type": "number"
+                },
+                "stockLevel": {
+                    "description": "StockLevel is how full the opened unit is, in percent.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMin": {
+                    "description": "StockMin is the number of units left at which to restock. With \"level\"\nit counts the unopened ones.",
+                    "type": "number",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMode": {
+                    "description": "StockMode is \"none\", \"count\" for plain units, or \"level\" for units that\nare opened and used up one after the other.",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "count",
+                        "level"
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockTarget": {
+                    "description": "StockTarget is the number of units after restocking, 0 if unset.",
+                    "type": "number",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "tagIds": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
+                },
+                "warrantyExpires": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },
@@ -6579,6 +8889,193 @@ const docTemplate = `{
                 }
             }
         },
+        "v1.LabelPrintItem": {
+            "type": "object",
+            "required": [
+                "id"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "description": "Number of copies for this item",
+                    "type": "integer"
+                }
+            }
+        },
+        "v1.LabelPrintLocation": {
+            "type": "object",
+            "required": [
+                "id"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "description": "Number of copies for this location",
+                    "type": "integer"
+                }
+            }
+        },
+        "v1.LabelTemplatePrintLocationsRequest": {
+            "type": "object",
+            "properties": {
+                "copies": {
+                    "description": "Default copies per label",
+                    "type": "integer"
+                },
+                "locationIds": {
+                    "description": "Simple list (1 copy each)",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "locations": {
+                    "description": "Locations with individual quantities",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/v1.LabelPrintLocation"
+                    }
+                }
+            }
+        },
+        "v1.LabelTemplatePrintRequest": {
+            "type": "object",
+            "properties": {
+                "copies": {
+                    "description": "Default copies per label (used if item.quantity is 0)",
+                    "type": "integer"
+                },
+                "itemIds": {
+                    "description": "Simple list (1 copy each) - for backward compatibility",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "items": {
+                    "description": "Items with individual quantities",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/v1.LabelPrintItem"
+                    }
+                }
+            }
+        },
+        "v1.LabelTemplatePrintResponse": {
+            "type": "object",
+            "properties": {
+                "labelCount": {
+                    "type": "integer"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "v1.LabelTemplateRenderAssetsRequest": {
+            "type": "object",
+            "properties": {
+                "endAssetId": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "format": {
+                    "description": "\"png\" or \"pdf\", defaults to \"pdf\"",
+                    "type": "string"
+                },
+                "pageSize": {
+                    "description": "\"Letter\" or \"A4\" for PDF",
+                    "type": "string"
+                },
+                "showCutGuides": {
+                    "description": "Draw light borders around labels for cutting",
+                    "type": "boolean"
+                },
+                "skipLabels": {
+                    "description": "Empty slots before the first label, for partly used sheets",
+                    "type": "integer",
+                    "maximum": 1000,
+                    "minimum": 0
+                },
+                "startAssetId": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            }
+        },
+        "v1.LabelTemplateRenderLocationsRequest": {
+            "type": "object",
+            "required": [
+                "locationIds"
+            ],
+            "properties": {
+                "format": {
+                    "description": "\"png\" or \"pdf\", defaults to \"png\"",
+                    "type": "string"
+                },
+                "locationIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "pageSize": {
+                    "description": "\"Letter\", \"A4\", or \"Custom\" for PDF",
+                    "type": "string"
+                },
+                "showCutGuides": {
+                    "description": "Draw light borders around labels for cutting",
+                    "type": "boolean"
+                },
+                "skipLabels": {
+                    "description": "Leave this many positions empty on the first sheet",
+                    "type": "integer"
+                }
+            }
+        },
+        "v1.LabelTemplateRenderRequest": {
+            "type": "object",
+            "required": [
+                "itemIds"
+            ],
+            "properties": {
+                "canvasData": {
+                    "description": "Optional: canvas data for live preview (overrides saved template)",
+                    "type": "string"
+                },
+                "format": {
+                    "description": "\"png\" or \"pdf\", defaults to \"png\"",
+                    "type": "string"
+                },
+                "itemIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "pageSize": {
+                    "description": "\"Letter\", \"A4\", or \"Custom\" for PDF",
+                    "type": "string"
+                },
+                "showCutGuides": {
+                    "description": "Draw light borders around labels for cutting",
+                    "type": "boolean"
+                },
+                "skipLabels": {
+                    "description": "Leave this many positions empty on the first sheet",
+                    "type": "integer"
+                }
+            }
+        },
         "v1.LoginForm": {
             "type": "object",
             "properties": {
@@ -6595,6 +9092,22 @@ const docTemplate = `{
                 }
             }
         },
+        "v1.OIDCLinkStartOut": {
+            "type": "object",
+            "properties": {
+                "authUrl": {
+                    "type": "string"
+                }
+            }
+        },
+        "v1.OIDCPasswordConfirm": {
+            "type": "object",
+            "properties": {
+                "password": {
+                    "type": "string"
+                }
+            }
+        },
         "v1.OIDCStatus": {
             "type": "object",
             "properties": {
@@ -6608,6 +9121,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "enabled": {
+                    "type": "boolean"
+                },
+                "initialized": {
                     "type": "boolean"
                 }
             }
@@ -6645,6 +9161,23 @@ const docTemplate = `{
             "properties": {
                 "enabled": {
                     "type": "boolean"
+                }
+            }
+        },
+        "v1.TokenExchangeResponse": {
+            "type": "object",
+            "properties": {
+                "access_token": {
+                    "type": "string"
+                },
+                "expires_in": {
+                    "type": "integer"
+                },
+                "issued_token_type": {
+                    "type": "string"
+                },
+                "token_type": {
+                    "type": "string"
                 }
             }
         },

@@ -23,6 +23,11 @@
 
   import TableView from "./table-view.vue";
   import CardView from "./card-view.vue";
+  import ListView from "./list-view.vue";
+  import SelectionBar from "./selection-bar.vue";
+  import type { ItemGroups } from "./groups";
+  import type { ViewType } from "~~/composables/use-preferences";
+  import MdiSelectSearch from "~icons/mdi/select-search";
   import DataTableControls from "./data-table-controls.vue";
   import type { Pagination } from "../pagination";
   import Switch from "~/components/ui/switch/Switch.vue";
@@ -31,7 +36,8 @@
     columns: ColumnDef<EntitySummary, TValue>[];
     data: EntitySummary[];
     disableControls?: boolean;
-    view: "table" | "card";
+    view: ViewType;
+    groups?: ItemGroups;
     locationFlatTree?: FlatTreeItem[];
     externalPagination?: Pagination;
   }>();
@@ -41,7 +47,7 @@
   }>();
 
   const preferences = useViewPreferences();
-  const defaultPageSize = preferences.value.itemsPerTablePage;
+  const defaultPageSize = preferences.value.itemsPerPage;
   const tableHeadersData = preferences.value.tableHeaders;
   const defaultVisible = ["name", "quantity", "insured", "purchasePrice"];
 
@@ -69,13 +75,13 @@
   const expanded = ref<ExpandedState>({});
   const pagination = ref({
     pageIndex: 0,
-    pageSize: defaultPageSize || 12,
+    pageSize: defaultPageSize || 48,
   });
 
   watch(
     () => pagination.value.pageSize,
     newSize => {
-      preferences.value.itemsPerTablePage = newSize;
+      preferences.value.itemsPerPage = newSize;
     }
   );
 
@@ -88,6 +94,10 @@
     get columns() {
       return props.columns;
     },
+
+    // By id, so a selection stays with its items when the list reloads.
+    getRowId: item => item.id,
+    autoResetPageIndex: false,
 
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
@@ -122,6 +132,15 @@
       },
     },
   });
+
+  watch(
+    () => props.data.length,
+    () => {
+      if (!props.externalPagination && pagination.value.pageIndex >= table.getPageCount()) {
+        pagination.value.pageIndex = Math.max(0, table.getPageCount() - 1);
+      }
+    }
+  );
 
   const persistHeaders = () => {
     const headers = table
@@ -179,6 +198,13 @@
         </DialogHeader>
 
         <div class="flex flex-col gap-4">
+          <Label class="flex items-center justify-between gap-2 text-sm">
+            {{ $t("components.item.view.table.as_table") }}
+            <Switch
+              :model-value="preferences.itemView === 'table'"
+              @update:model-value="preferences.itemView = $event ? 'table' : 'list'"
+            />
+          </Label>
           <div v-if="props.view === 'table'" class="flex flex-col gap-2">
             <div>{{ $t("components.item.view.table.headers") }}</div>
             <div class="flex flex-col">
@@ -187,7 +213,14 @@
                 :key="colId"
                 class="flex flex-row items-center gap-1"
               >
-                <Button size="icon" class="size-6" variant="ghost" :disabled="i === 0" @click="moveHeader(i + 1, i)">
+                <Button
+                  size="icon"
+                  class="size-6"
+                  variant="ghost"
+                  :disabled="i === 0"
+                  :aria-label="$t('global.move_up')"
+                  @click="moveHeader(i + 1, i)"
+                >
                   <MdiArrowUp />
                 </Button>
                 <Button
@@ -195,6 +228,7 @@
                   class="size-6"
                   variant="ghost"
                   :disabled="i === columnOrder.length - 3"
+                  :aria-label="$t('global.move_down')"
                   @click="moveHeader(i + 1, i + 2)"
                 >
                   <MdiArrowDown />
@@ -212,7 +246,7 @@
           <div class="flex flex-col gap-2">
             <Label> {{ $t("components.item.view.table.rows_per_page") }} </Label>
             <Select :model-value="pagination.pageSize" @update:model-value="val => table.setPageSize(Number(val))">
-              <SelectTrigger>
+              <SelectTrigger :aria-label="$t('components.item.view.table.rows_per_page')">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -231,45 +265,37 @@
         </div>
       </DialogContent>
     </Dialog>
-    <BaseCard v-if="props.view === 'table'">
-      <div v-if="!props.disableControls" class="border-b p-3">
-        <DataTableControls
-          :table="table"
-          :pagination="pagination"
-          :data-length="data.length"
-          :external-pagination="externalPagination"
-        />
-      </div>
-      <div>
-        <TableView :table="table" :columns="columns" />
-      </div>
-      <div v-if="!props.disableControls" class="border-t p-3">
-        <DataTableControls
-          :table="table"
-          :pagination="pagination"
-          :data-length="data.length"
-          :external-pagination="externalPagination"
-        />
-      </div>
-    </BaseCard>
-    <div v-else>
-      <div v-if="!props.disableControls" class="pb-2">
-        <DataTableControls
-          :table="table"
-          :pagination="pagination"
-          :data-length="data.length"
-          :external-pagination="externalPagination"
-        />
-      </div>
-      <CardView :table="table" :location-flat-tree="locationFlatTree" @refresh="$emit('refresh')" />
-      <div v-if="!props.disableControls" class="pt-2">
-        <DataTableControls
-          :table="table"
-          :pagination="pagination"
-          :data-length="data.length"
-          :external-pagination="externalPagination"
-        />
-      </div>
+    <div v-if="table.getRowModel().rows.length === 0" class="flex flex-col items-center gap-2 py-10">
+      <MdiSelectSearch class="size-10 text-muted-foreground" aria-hidden="true" />
+      <p>{{ $t("items.no_results") }}</p>
     </div>
+    <template v-else>
+      <BaseCard v-if="props.view === 'table'">
+        <TableView :table="table" :columns="columns" />
+      </BaseCard>
+      <CardView
+        v-else-if="props.view === 'card'"
+        :table="table"
+        :location-flat-tree="locationFlatTree"
+        :groups="groups"
+        :selectable="preferences.quickActions.enabled"
+      />
+      <ListView
+        v-else
+        :table="table"
+        :groups="groups"
+        :selectable="preferences.quickActions.enabled"
+        @refresh="$emit('refresh')"
+      />
+      <SelectionBar :table="table" :view="props.view" @refresh="$emit('refresh')" />
+      <DataTableControls
+        v-if="!props.disableControls"
+        class="mt-4"
+        :table="table"
+        :pagination="pagination"
+        :data-length="data.length"
+        :external-pagination="externalPagination"
+      />
+    </template>
   </div>
 </template>

@@ -24,12 +24,14 @@ export type ItemsQuery = {
   page?: number;
   pageSize?: number;
   parentIds?: string[];
+  parentItemIds?: string[];
   entityTypeIds?: string[];
   tags?: string[];
   negateTags?: boolean;
   matchAllTags?: boolean;
   onlyWithoutPhoto?: boolean;
   onlyWithPhoto?: boolean;
+  needsRestock?: boolean;
   q?: string;
   fields?: string[];
 };
@@ -142,7 +144,7 @@ export class ItemsApi extends BaseAPI {
   }
 
   async update(id: string, item: EntityUpdate) {
-    return this.http.put<EntityCreate, EntityOut>({
+    return this.http.put<EntityUpdate, EntityOut>({
       url: route(`/entities/${id}`),
       body: this.dropFields(item),
     });

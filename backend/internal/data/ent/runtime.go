@@ -10,12 +10,16 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedcredential"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/federatedtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passwordresettokens"
@@ -193,42 +197,139 @@ func init() {
 	entityDescSyncChildEntityLocations := entityFields[6].Descriptor()
 	// entity.DefaultSyncChildEntityLocations holds the default value on creation for the sync_child_entity_locations field.
 	entity.DefaultSyncChildEntityLocations = entityDescSyncChildEntityLocations.Default.(bool)
+	// entityDescFloor is the schema descriptor for floor field.
+	entityDescFloor := entityFields[7].Descriptor()
+	// entity.FloorValidator is a validator for the "floor" field. It is called by the builders before save.
+	entity.FloorValidator = func() func(int) error {
+		validators := entityDescFloor.Validators
+		fns := [...]func(int) error{
+			validators[0].(func(int) error),
+			validators[1].(func(int) error),
+		}
+		return func(floor int) error {
+			for _, fn := range fns {
+				if err := fn(floor); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// entityDescStockLevel is the schema descriptor for stock_level field.
+	entityDescStockLevel := entityFields[9].Descriptor()
+	// entity.DefaultStockLevel holds the default value on creation for the stock_level field.
+	entity.DefaultStockLevel = entityDescStockLevel.Default.(int)
+	// entity.StockLevelValidator is a validator for the "stock_level" field. It is called by the builders before save.
+	entity.StockLevelValidator = func() func(int) error {
+		validators := entityDescStockLevel.Validators
+		fns := [...]func(int) error{
+			validators[0].(func(int) error),
+			validators[1].(func(int) error),
+		}
+		return func(stock_level int) error {
+			for _, fn := range fns {
+				if err := fn(stock_level); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// entityDescStockMin is the schema descriptor for stock_min field.
+	entityDescStockMin := entityFields[10].Descriptor()
+	// entity.DefaultStockMin holds the default value on creation for the stock_min field.
+	entity.DefaultStockMin = entityDescStockMin.Default.(float64)
+	// entityDescStockTarget is the schema descriptor for stock_target field.
+	entityDescStockTarget := entityFields[11].Descriptor()
+	// entity.DefaultStockTarget holds the default value on creation for the stock_target field.
+	entity.DefaultStockTarget = entityDescStockTarget.Default.(float64)
 	// entityDescSerialNumber is the schema descriptor for serial_number field.
-	entityDescSerialNumber := entityFields[7].Descriptor()
+	entityDescSerialNumber := entityFields[12].Descriptor()
 	// entity.SerialNumberValidator is a validator for the "serial_number" field. It is called by the builders before save.
 	entity.SerialNumberValidator = entityDescSerialNumber.Validators[0].(func(string) error)
 	// entityDescModelNumber is the schema descriptor for model_number field.
-	entityDescModelNumber := entityFields[8].Descriptor()
+	entityDescModelNumber := entityFields[13].Descriptor()
 	// entity.ModelNumberValidator is a validator for the "model_number" field. It is called by the builders before save.
 	entity.ModelNumberValidator = entityDescModelNumber.Validators[0].(func(string) error)
 	// entityDescManufacturer is the schema descriptor for manufacturer field.
-	entityDescManufacturer := entityFields[9].Descriptor()
+	entityDescManufacturer := entityFields[14].Descriptor()
 	// entity.ManufacturerValidator is a validator for the "manufacturer" field. It is called by the builders before save.
 	entity.ManufacturerValidator = entityDescManufacturer.Validators[0].(func(string) error)
 	// entityDescLifetimeWarranty is the schema descriptor for lifetime_warranty field.
-	entityDescLifetimeWarranty := entityFields[10].Descriptor()
+	entityDescLifetimeWarranty := entityFields[15].Descriptor()
 	// entity.DefaultLifetimeWarranty holds the default value on creation for the lifetime_warranty field.
 	entity.DefaultLifetimeWarranty = entityDescLifetimeWarranty.Default.(bool)
 	// entityDescWarrantyDetails is the schema descriptor for warranty_details field.
-	entityDescWarrantyDetails := entityFields[12].Descriptor()
+	entityDescWarrantyDetails := entityFields[17].Descriptor()
 	// entity.WarrantyDetailsValidator is a validator for the "warranty_details" field. It is called by the builders before save.
 	entity.WarrantyDetailsValidator = entityDescWarrantyDetails.Validators[0].(func(string) error)
+	// entityDescNotifyWarrantyExpiration is the schema descriptor for notify_warranty_expiration field.
+	entityDescNotifyWarrantyExpiration := entityFields[18].Descriptor()
+	// entity.DefaultNotifyWarrantyExpiration holds the default value on creation for the notify_warranty_expiration field.
+	entity.DefaultNotifyWarrantyExpiration = entityDescNotifyWarrantyExpiration.Default.(bool)
 	// entityDescPurchasePrice is the schema descriptor for purchase_price field.
-	entityDescPurchasePrice := entityFields[15].Descriptor()
+	entityDescPurchasePrice := entityFields[21].Descriptor()
 	// entity.DefaultPurchasePrice holds the default value on creation for the purchase_price field.
 	entity.DefaultPurchasePrice = entityDescPurchasePrice.Default.(float64)
 	// entityDescSoldPrice is the schema descriptor for sold_price field.
-	entityDescSoldPrice := entityFields[18].Descriptor()
+	entityDescSoldPrice := entityFields[24].Descriptor()
 	// entity.DefaultSoldPrice holds the default value on creation for the sold_price field.
 	entity.DefaultSoldPrice = entityDescSoldPrice.Default.(float64)
 	// entityDescSoldNotes is the schema descriptor for sold_notes field.
-	entityDescSoldNotes := entityFields[19].Descriptor()
+	entityDescSoldNotes := entityFields[25].Descriptor()
 	// entity.SoldNotesValidator is a validator for the "sold_notes" field. It is called by the builders before save.
 	entity.SoldNotesValidator = entityDescSoldNotes.Validators[0].(func(string) error)
 	// entityDescID is the schema descriptor for id field.
 	entityDescID := entityMixinFields0[0].Descriptor()
 	// entity.DefaultID holds the default value on creation for the id field.
 	entity.DefaultID = entityDescID.Default.(func() uuid.UUID)
+	entityeventMixin := schema.EntityEvent{}.Mixin()
+	entityeventMixinFields0 := entityeventMixin[0].Fields()
+	_ = entityeventMixinFields0
+	entityeventFields := schema.EntityEvent{}.Fields()
+	_ = entityeventFields
+	// entityeventDescCreatedAt is the schema descriptor for created_at field.
+	entityeventDescCreatedAt := entityeventMixinFields0[1].Descriptor()
+	// entityevent.DefaultCreatedAt holds the default value on creation for the created_at field.
+	entityevent.DefaultCreatedAt = entityeventDescCreatedAt.Default.(func() time.Time)
+	// entityeventDescUpdatedAt is the schema descriptor for updated_at field.
+	entityeventDescUpdatedAt := entityeventMixinFields0[2].Descriptor()
+	// entityevent.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	entityevent.DefaultUpdatedAt = entityeventDescUpdatedAt.Default.(func() time.Time)
+	// entityevent.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	entityevent.UpdateDefaultUpdatedAt = entityeventDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// entityeventDescHappenedAt is the schema descriptor for happened_at field.
+	entityeventDescHappenedAt := entityeventFields[0].Descriptor()
+	// entityevent.DefaultHappenedAt holds the default value on creation for the happened_at field.
+	entityevent.DefaultHappenedAt = entityeventDescHappenedAt.Default.(func() time.Time)
+	// entityeventDescEntityName is the schema descriptor for entity_name field.
+	entityeventDescEntityName := entityeventFields[3].Descriptor()
+	// entityevent.DefaultEntityName holds the default value on creation for the entity_name field.
+	entityevent.DefaultEntityName = entityeventDescEntityName.Default.(string)
+	// entityeventDescIsLocation is the schema descriptor for is_location field.
+	entityeventDescIsLocation := entityeventFields[4].Descriptor()
+	// entityevent.DefaultIsLocation holds the default value on creation for the is_location field.
+	entityevent.DefaultIsLocation = entityeventDescIsLocation.Default.(bool)
+	// entityeventDescPlaceName is the schema descriptor for place_name field.
+	entityeventDescPlaceName := entityeventFields[6].Descriptor()
+	// entityevent.DefaultPlaceName holds the default value on creation for the place_name field.
+	entityevent.DefaultPlaceName = entityeventDescPlaceName.Default.(string)
+	// entityeventDescUserName is the schema descriptor for user_name field.
+	entityeventDescUserName := entityeventFields[8].Descriptor()
+	// entityevent.DefaultUserName holds the default value on creation for the user_name field.
+	entityevent.DefaultUserName = entityeventDescUserName.Default.(string)
+	// entityeventDescCount is the schema descriptor for count field.
+	entityeventDescCount := entityeventFields[10].Descriptor()
+	// entityevent.DefaultCount holds the default value on creation for the count field.
+	entityevent.DefaultCount = entityeventDescCount.Default.(int)
+	// entityeventDescUndoneBy is the schema descriptor for undone_by field.
+	entityeventDescUndoneBy := entityeventFields[12].Descriptor()
+	// entityevent.DefaultUndoneBy holds the default value on creation for the undone_by field.
+	entityevent.DefaultUndoneBy = entityeventDescUndoneBy.Default.(string)
+	// entityeventDescID is the schema descriptor for id field.
+	entityeventDescID := entityeventMixinFields0[0].Descriptor()
+	// entityevent.DefaultID holds the default value on creation for the id field.
+	entityevent.DefaultID = entityeventDescID.Default.(func() uuid.UUID)
 	entityfieldMixin := schema.EntityField{}.Mixin()
 	entityfieldMixinFields0 := entityfieldMixin[0].Fields()
 	_ = entityfieldMixinFields0
@@ -422,6 +523,10 @@ func init() {
 	entitytypeDescIcon := entitytypeFields[1].Descriptor()
 	// entitytype.IconValidator is a validator for the "icon" field. It is called by the builders before save.
 	entitytype.IconValidator = entitytypeDescIcon.Validators[0].(func(string) error)
+	// entitytypeDescColor is the schema descriptor for color field.
+	entitytypeDescColor := entitytypeFields[2].Descriptor()
+	// entitytype.ColorValidator is a validator for the "color" field. It is called by the builders before save.
+	entitytype.ColorValidator = entitytypeDescColor.Validators[0].(func(string) error)
 	// entitytypeDescID is the schema descriptor for id field.
 	entitytypeDescID := entitytypeMixinFields0[0].Descriptor()
 	// entitytype.DefaultID holds the default value on creation for the id field.
@@ -457,6 +562,116 @@ func init() {
 	exportDescID := exportMixinFields0[0].Descriptor()
 	// export.DefaultID holds the default value on creation for the id field.
 	export.DefaultID = exportDescID.Default.(func() uuid.UUID)
+	federatedcredentialMixin := schema.FederatedCredential{}.Mixin()
+	federatedcredentialMixinFields0 := federatedcredentialMixin[0].Fields()
+	_ = federatedcredentialMixinFields0
+	federatedcredentialFields := schema.FederatedCredential{}.Fields()
+	_ = federatedcredentialFields
+	// federatedcredentialDescCreatedAt is the schema descriptor for created_at field.
+	federatedcredentialDescCreatedAt := federatedcredentialMixinFields0[1].Descriptor()
+	// federatedcredential.DefaultCreatedAt holds the default value on creation for the created_at field.
+	federatedcredential.DefaultCreatedAt = federatedcredentialDescCreatedAt.Default.(func() time.Time)
+	// federatedcredentialDescUpdatedAt is the schema descriptor for updated_at field.
+	federatedcredentialDescUpdatedAt := federatedcredentialMixinFields0[2].Descriptor()
+	// federatedcredential.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	federatedcredential.DefaultUpdatedAt = federatedcredentialDescUpdatedAt.Default.(func() time.Time)
+	// federatedcredential.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	federatedcredential.UpdateDefaultUpdatedAt = federatedcredentialDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// federatedcredentialDescName is the schema descriptor for name field.
+	federatedcredentialDescName := federatedcredentialFields[0].Descriptor()
+	// federatedcredential.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	federatedcredential.NameValidator = func() func(string) error {
+		validators := federatedcredentialDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// federatedcredentialDescIssuer is the schema descriptor for issuer field.
+	federatedcredentialDescIssuer := federatedcredentialFields[1].Descriptor()
+	// federatedcredential.IssuerValidator is a validator for the "issuer" field. It is called by the builders before save.
+	federatedcredential.IssuerValidator = func() func(string) error {
+		validators := federatedcredentialDescIssuer.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(issuer string) error {
+			for _, fn := range fns {
+				if err := fn(issuer); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// federatedcredentialDescSubject is the schema descriptor for subject field.
+	federatedcredentialDescSubject := federatedcredentialFields[2].Descriptor()
+	// federatedcredential.SubjectValidator is a validator for the "subject" field. It is called by the builders before save.
+	federatedcredential.SubjectValidator = func() func(string) error {
+		validators := federatedcredentialDescSubject.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(subject string) error {
+			for _, fn := range fns {
+				if err := fn(subject); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// federatedcredentialDescAudience is the schema descriptor for audience field.
+	federatedcredentialDescAudience := federatedcredentialFields[3].Descriptor()
+	// federatedcredential.AudienceValidator is a validator for the "audience" field. It is called by the builders before save.
+	federatedcredential.AudienceValidator = func() func(string) error {
+		validators := federatedcredentialDescAudience.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(audience string) error {
+			for _, fn := range fns {
+				if err := fn(audience); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// federatedcredentialDescID is the schema descriptor for id field.
+	federatedcredentialDescID := federatedcredentialMixinFields0[0].Descriptor()
+	// federatedcredential.DefaultID holds the default value on creation for the id field.
+	federatedcredential.DefaultID = federatedcredentialDescID.Default.(func() uuid.UUID)
+	federatedtokenMixin := schema.FederatedToken{}.Mixin()
+	federatedtokenMixinFields0 := federatedtokenMixin[0].Fields()
+	_ = federatedtokenMixinFields0
+	federatedtokenFields := schema.FederatedToken{}.Fields()
+	_ = federatedtokenFields
+	// federatedtokenDescCreatedAt is the schema descriptor for created_at field.
+	federatedtokenDescCreatedAt := federatedtokenMixinFields0[1].Descriptor()
+	// federatedtoken.DefaultCreatedAt holds the default value on creation for the created_at field.
+	federatedtoken.DefaultCreatedAt = federatedtokenDescCreatedAt.Default.(func() time.Time)
+	// federatedtokenDescUpdatedAt is the schema descriptor for updated_at field.
+	federatedtokenDescUpdatedAt := federatedtokenMixinFields0[2].Descriptor()
+	// federatedtoken.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	federatedtoken.DefaultUpdatedAt = federatedtokenDescUpdatedAt.Default.(func() time.Time)
+	// federatedtoken.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	federatedtoken.UpdateDefaultUpdatedAt = federatedtokenDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// federatedtokenDescID is the schema descriptor for id field.
+	federatedtokenDescID := federatedtokenMixinFields0[0].Descriptor()
+	// federatedtoken.DefaultID holds the default value on creation for the id field.
+	federatedtoken.DefaultID = federatedtokenDescID.Default.(func() uuid.UUID)
 	groupMixin := schema.Group{}.Mixin()
 	groupMixinFields0 := groupMixin[0].Fields()
 	_ = groupMixinFields0
@@ -525,6 +740,81 @@ func init() {
 	groupinvitationtokenDescID := groupinvitationtokenMixinFields0[0].Descriptor()
 	// groupinvitationtoken.DefaultID holds the default value on creation for the id field.
 	groupinvitationtoken.DefaultID = groupinvitationtokenDescID.Default.(func() uuid.UUID)
+	labeltemplateMixin := schema.LabelTemplate{}.Mixin()
+	labeltemplateMixinFields0 := labeltemplateMixin[0].Fields()
+	_ = labeltemplateMixinFields0
+	labeltemplateMixinFields1 := labeltemplateMixin[1].Fields()
+	_ = labeltemplateMixinFields1
+	labeltemplateFields := schema.LabelTemplate{}.Fields()
+	_ = labeltemplateFields
+	// labeltemplateDescCreatedAt is the schema descriptor for created_at field.
+	labeltemplateDescCreatedAt := labeltemplateMixinFields0[1].Descriptor()
+	// labeltemplate.DefaultCreatedAt holds the default value on creation for the created_at field.
+	labeltemplate.DefaultCreatedAt = labeltemplateDescCreatedAt.Default.(func() time.Time)
+	// labeltemplateDescUpdatedAt is the schema descriptor for updated_at field.
+	labeltemplateDescUpdatedAt := labeltemplateMixinFields0[2].Descriptor()
+	// labeltemplate.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	labeltemplate.DefaultUpdatedAt = labeltemplateDescUpdatedAt.Default.(func() time.Time)
+	// labeltemplate.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	labeltemplate.UpdateDefaultUpdatedAt = labeltemplateDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// labeltemplateDescName is the schema descriptor for name field.
+	labeltemplateDescName := labeltemplateMixinFields1[0].Descriptor()
+	// labeltemplate.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	labeltemplate.NameValidator = func() func(string) error {
+		validators := labeltemplateDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// labeltemplateDescDescription is the schema descriptor for description field.
+	labeltemplateDescDescription := labeltemplateMixinFields1[1].Descriptor()
+	// labeltemplate.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
+	labeltemplate.DescriptionValidator = labeltemplateDescDescription.Validators[0].(func(string) error)
+	// labeltemplateDescWidth is the schema descriptor for width field.
+	labeltemplateDescWidth := labeltemplateFields[0].Descriptor()
+	// labeltemplate.DefaultWidth holds the default value on creation for the width field.
+	labeltemplate.DefaultWidth = labeltemplateDescWidth.Default.(float64)
+	// labeltemplateDescHeight is the schema descriptor for height field.
+	labeltemplateDescHeight := labeltemplateFields[1].Descriptor()
+	// labeltemplate.DefaultHeight holds the default value on creation for the height field.
+	labeltemplate.DefaultHeight = labeltemplateDescHeight.Default.(float64)
+	// labeltemplateDescPreset is the schema descriptor for preset field.
+	labeltemplateDescPreset := labeltemplateFields[2].Descriptor()
+	// labeltemplate.PresetValidator is a validator for the "preset" field. It is called by the builders before save.
+	labeltemplate.PresetValidator = labeltemplateDescPreset.Validators[0].(func(string) error)
+	// labeltemplateDescIsShared is the schema descriptor for is_shared field.
+	labeltemplateDescIsShared := labeltemplateFields[3].Descriptor()
+	// labeltemplate.DefaultIsShared holds the default value on creation for the is_shared field.
+	labeltemplate.DefaultIsShared = labeltemplateDescIsShared.Default.(bool)
+	// labeltemplateDescOutputFormat is the schema descriptor for output_format field.
+	labeltemplateDescOutputFormat := labeltemplateFields[5].Descriptor()
+	// labeltemplate.DefaultOutputFormat holds the default value on creation for the output_format field.
+	labeltemplate.DefaultOutputFormat = labeltemplateDescOutputFormat.Default.(string)
+	// labeltemplateDescDpi is the schema descriptor for dpi field.
+	labeltemplateDescDpi := labeltemplateFields[6].Descriptor()
+	// labeltemplate.DefaultDpi holds the default value on creation for the dpi field.
+	labeltemplate.DefaultDpi = labeltemplateDescDpi.Default.(int)
+	// labeltemplateDescOffsetX is the schema descriptor for offset_x field.
+	labeltemplateDescOffsetX := labeltemplateFields[8].Descriptor()
+	// labeltemplate.DefaultOffsetX holds the default value on creation for the offset_x field.
+	labeltemplate.DefaultOffsetX = labeltemplateDescOffsetX.Default.(float64)
+	// labeltemplateDescOffsetY is the schema descriptor for offset_y field.
+	labeltemplateDescOffsetY := labeltemplateFields[9].Descriptor()
+	// labeltemplate.DefaultOffsetY holds the default value on creation for the offset_y field.
+	labeltemplate.DefaultOffsetY = labeltemplateDescOffsetY.Default.(float64)
+	// labeltemplateDescID is the schema descriptor for id field.
+	labeltemplateDescID := labeltemplateMixinFields0[0].Descriptor()
+	// labeltemplate.DefaultID holds the default value on creation for the id field.
+	labeltemplate.DefaultID = labeltemplateDescID.Default.(func() uuid.UUID)
 	maintenanceentryMixin := schema.MaintenanceEntry{}.Mixin()
 	maintenanceentryMixinFields0 := maintenanceentryMixin[0].Fields()
 	_ = maintenanceentryMixinFields0

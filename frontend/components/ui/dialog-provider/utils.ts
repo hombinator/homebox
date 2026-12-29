@@ -15,10 +15,13 @@ export enum DialogID {
   CreateApiKey = "create-api-key",
   CreateApiKeyResult = "create-api-key-result",
   CreateEntity = "create-entity",
+  CreateFederatedCredential = "create-federated-credential",
+  CreateLabelTemplate = "create-label-template",
   CreateTag = "create-tag",
   CreateCollection = "create-collection",
   CreateGroupInvite = "create-group-invite",
   JoinCollection = "join-collection",
+  OIDCConfirm = "oidc-confirm",
   CreateNotifier = "create-notifier",
   CreateTemplate = "create-template",
   DuplicateSettings = "duplicate-settings",
@@ -27,15 +30,18 @@ export enum DialogID {
   Import = "import",
   ItemImage = "item-image",
   ItemTableSettings = "item-table-settings",
-  PrintLabel = "print-label",
+  PrintLabelTemplate = "print-label-template",
   ProductImport = "product-import",
   QuickMenu = "quick-menu",
   Scanner = "scanner",
   PageQRCode = "page-qr-code",
   UpdateTag = "update-tag",
+  UpdateLabelTemplate = "update-label-template",
   UpdateLocation = "update-location",
   UpdateTemplate = "update-template",
   ItemChangeDetails = "item-table-updater",
+  MoveLocation = "move-location",
+  DeleteLocation = "delete-location",
   CreateEntityType = "create-entity-type",
   UpdateEntityType = "update-entity-type",
   WipeInventory = "wipe-inventory",
@@ -63,7 +69,9 @@ export type DialogParamsMap = {
     itemId: string;
     attachmentId: string;
   };
-  [DialogID.CreateEntity]: { baseType: "item"; product?: BarcodeProduct; subItem?: true } | { baseType: "location" };
+  [DialogID.CreateEntity]: { baseType: "item"; product?: BarcodeProduct; subItem?: true; locationId?: string } | { baseType: "location"; entityTypeId?: string };
+  [DialogID.MoveLocation]: { id: string; name: string };
+  [DialogID.DeleteLocation]: { id: string; name: string };
   [DialogID.ProductImport]?: { barcode?: string };
   [DialogID.EditMaintenance]:
     | { type: "create"; itemId: string | string[] }
@@ -77,6 +85,13 @@ export type DialogParamsMap = {
   };
   [DialogID.CreateCollection]?: { redirectTo?: string };
   [DialogID.JoinCollection]?: { redirectTo?: string; inviteCode?: string };
+  [DialogID.PrintLabelTemplate]: {
+    itemIds?: string[];
+    locationIds?: string[];
+  };
+  [DialogID.UpdateLabelTemplate]: {
+    templateId: string;
+  };
 };
 
 /**
@@ -86,6 +101,8 @@ export type DialogResultMap = {
   [DialogID.ItemImage]?: { action: "delete"; id: string };
   [DialogID.EditMaintenance]?: boolean;
   [DialogID.ItemChangeDetails]?: boolean;
+  [DialogID.MoveLocation]?: boolean;
+  [DialogID.DeleteLocation]?: boolean;
   [DialogID.WipeInventory]?: { wipeTags: boolean; wipeLocations: boolean; wipeMaintenance: boolean };
   [DialogID.CreateGroupInvite]?: GroupInvitation;
 };

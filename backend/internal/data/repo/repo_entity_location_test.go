@@ -313,6 +313,53 @@ func TestEntityLocation_QueryByLocationFindsOverriddenChild(t *testing.T) {
 	assert.NotContains(t, atticIDs, child.ID, "Attic must not list an item stored in the Basement")
 }
 
+// The item page lists an item's children by parent, not by location, so a
+// spare part stored elsewhere still shows up under the product it belongs to,
+// and its card can say where it is stored.
+func TestEntityLocation_QueryByParentItemFindsOverriddenChild(t *testing.T) {
+	ctx := context.Background()
+	f := newLocationFixture(t, "loc-query-parent-item")
+
+	parent, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+		Name: testParentName, EntityTypeID: f.itemType, ParentID: f.attic.ID,
+	})
+	require.NoError(t, err)
+
+	storedElsewhere, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+		Name: "Spare Part", EntityTypeID: f.itemType,
+		ParentID:   parent.ID,
+		LocationID: f.basement.ID,
+	})
+	require.NoError(t, err)
+
+	inherited, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+		Name: testChildName, EntityTypeID: f.itemType, ParentID: parent.ID,
+	})
+	require.NoError(t, err)
+
+	children, err := tRepos.Entities.QueryByGroup(ctx, f.gid, EntityQuery{
+		ParentItemIDs: []uuid.UUID{parent.ID},
+		Page:          -1,
+	})
+	require.NoError(t, err)
+	ids := make([]uuid.UUID, 0, len(children.Items))
+	for _, e := range children.Items {
+		ids = append(ids, e.ID)
+
+		switch e.ID {
+		case storedElsewhere.ID:
+			require.NotNil(t, e.Location, "own location should be listed")
+			assert.Equal(t, f.basement.ID, e.Location.ID)
+		case inherited.ID:
+			assert.Nil(t, e.Location, "an inherited location is not the item's own")
+		}
+		require.NotNil(t, e.Parent)
+		require.NotNil(t, e.Parent.EntityType, "the UI needs the parent's type to link it")
+		assert.False(t, e.Parent.EntityType.IsLocation)
+	}
+	assert.ElementsMatch(t, []uuid.UUID{storedElsewhere.ID, inherited.ID}, ids)
+}
+
 // The recursive tree SQL has to honor the override in both arms. The spare part
 // belongs under the Basement, exactly once — handling only one arm lists it
 // twice, which is worse than the bug we're fixing.
@@ -363,6 +410,73 @@ func TestEntityLocation_TreePlacesOverriddenChildUnderItsLocation(t *testing.T) 
 	assert.Equal(t, "Basement", parentOf[spare.ID], "overridden item belongs under the location it is stored in")
 	assert.Equal(t, "Product", parentOf[bundled.ID], "an inheriting sibling still nests under the parent item")
 	assert.Equal(t, "Attic", parentOf[parent.ID])
+}
+
+// An override is only checked when written. If it later stops naming one of the
+// group's locations (its target becomes an item, or the row points at another
+// group's location), the tree must treat it as unset rather than drop the child
+// and its descendants.
+func TestEntityLocation_TreeKeepsChildWhoseOverrideIsNoLongerALocation(t *testing.T) {
+	cases := map[string]func(t *testing.T, f locationFixture, spare EntityOut){
+		// The Basement becomes an item.
+		"target no longer a location": func(t *testing.T, f locationFixture, _ EntityOut) {
+			require.NoError(t, tClient.Entity.UpdateOneID(f.basement.ID).SetEntityTypeID(f.itemType).Exec(context.Background()))
+		},
+		// The override points at a location in another group. Writes reject
+		// this, so it can only come from bad data.
+		"target in another group": func(t *testing.T, f locationFixture, spare EntityOut) {
+			other := newLocationFixture(t, "loc-tree-stale-override-other")
+			require.NoError(t, tClient.Entity.UpdateOneID(spare.ID).SetLocationID(other.basement.ID).Exec(context.Background()))
+		},
+	}
+
+	for name, makeStale := range cases {
+		t.Run(name, func(t *testing.T) {
+			ctx := context.Background()
+			f := newLocationFixture(t, "loc-tree-stale-override")
+
+			parent, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+				Name: "Product", EntityTypeID: f.itemType, ParentID: f.attic.ID,
+			})
+			require.NoError(t, err)
+			spare, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+				Name: "Spare Part", EntityTypeID: f.itemType,
+				ParentID:   parent.ID,
+				LocationID: f.basement.ID,
+			})
+			require.NoError(t, err)
+			screw, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+				Name: "Screw", EntityTypeID: f.itemType, ParentID: spare.ID,
+			})
+			require.NoError(t, err)
+
+			makeStale(t, f, spare)
+
+			tree, err := tRepos.Entities.Tree(ctx, f.gid, TreeQuery{WithItems: true})
+			require.NoError(t, err)
+
+			parentOf := map[uuid.UUID]string{}
+			seen := map[uuid.UUID]int{}
+			var walk func(nodes []*TreeItem, parentName string)
+			walk = func(nodes []*TreeItem, parentName string) {
+				for _, n := range nodes {
+					seen[n.ID]++
+					parentOf[n.ID] = parentName
+					walk(n.Children, n.Name)
+				}
+			}
+			roots := make([]*TreeItem, 0, len(tree))
+			for i := range tree {
+				roots = append(roots, &tree[i])
+			}
+			walk(roots, "")
+
+			assert.Equal(t, 1, seen[spare.ID], "child with a stale override must appear exactly once")
+			assert.Equal(t, "Product", parentOf[spare.ID], "a stale override falls back to the parent chain")
+			assert.Equal(t, 1, seen[screw.ID], "descendants of that child must stay visible")
+			assert.Equal(t, "Spare Part", parentOf[screw.ID])
+		})
+	}
 }
 
 // #1691's hazard applied to the new field: GET a body, PUT it straight back, and
@@ -452,4 +566,163 @@ func TestEntityLocation_DeletingLocationFallsBackToInheritance(t *testing.T) {
 	assert.Equal(t, f.attic.ID, survived.Location.ID, "it falls back to the parent's location")
 	require.NotNil(t, survived.Parent)
 	assert.Equal(t, parent.ID, survived.Parent.ID)
+}
+
+func TestEntityLocation_BecomingLocationClearsChildOverrides(t *testing.T) {
+	locType := func(t *testing.T, gid uuid.UUID) uuid.UUID {
+		t.Helper()
+		et, err := tRepos.EntityTypes.GetDefault(context.Background(), gid, true)
+		require.NoError(t, err)
+		return et.ID
+	}
+
+	t.Run("UpdateByGroup", func(t *testing.T) {
+		ctx := context.Background()
+		f := newLocationFixture(t, "loc-become-update")
+
+		parent, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+			Name: testParentName, EntityTypeID: f.itemType, ParentID: f.attic.ID,
+		})
+		require.NoError(t, err)
+
+		child, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+			Name: testChildName, EntityTypeID: f.itemType,
+			ParentID: parent.ID, LocationID: f.basement.ID,
+		})
+		require.NoError(t, err)
+
+		_, err = tRepos.Entities.UpdateByGroup(ctx, f.gid, EntityUpdate{
+			ID:           parent.ID,
+			Name:         testParentName,
+			Quantity:     1,
+			ParentID:     f.attic.ID,
+			EntityTypeID: locType(t, f.gid),
+		})
+		require.NoError(t, err)
+
+		got, err := tRepos.Entities.GetOneByGroup(ctx, f.gid, child.ID)
+		require.NoError(t, err)
+		assert.Nil(t, got.LocationID)
+		require.NotNil(t, got.Location)
+		assert.Equal(t, parent.ID, got.Location.ID)
+	})
+
+	t.Run("Patch", func(t *testing.T) {
+		ctx := context.Background()
+		f := newLocationFixture(t, "loc-become-patch")
+
+		parent, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+			Name: testParentName, EntityTypeID: f.itemType, ParentID: f.attic.ID,
+		})
+		require.NoError(t, err)
+
+		child, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+			Name: testChildName, EntityTypeID: f.itemType,
+			ParentID: parent.ID, LocationID: f.basement.ID,
+		})
+		require.NoError(t, err)
+
+		err = tRepos.Entities.Patch(ctx, f.gid, parent.ID, EntityPatch{
+			EntityTypeID: locType(t, f.gid),
+		})
+		require.NoError(t, err)
+
+		got, err := tRepos.Entities.GetOneByGroup(ctx, f.gid, child.ID)
+		require.NoError(t, err)
+		assert.Nil(t, got.LocationID)
+		require.NotNil(t, got.Location)
+		assert.Equal(t, parent.ID, got.Location.ID)
+	})
+
+	t.Run("UpdateByGroup_RollbackOnReconcileFailure", func(t *testing.T) {
+		ctx := context.Background()
+		f := newLocationFixture(t, "loc-become-rollback")
+
+		parent, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+			Name: testParentName, EntityTypeID: f.itemType, ParentID: f.attic.ID,
+		})
+		require.NoError(t, err)
+
+		child, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+			Name: testChildName, EntityTypeID: f.itemType,
+			ParentID: parent.ID, LocationID: f.basement.ID,
+		})
+		require.NoError(t, err)
+
+		_, err = tClient.Sql().ExecContext(ctx, `
+			CREATE TRIGGER test_fail_clear_override
+			BEFORE UPDATE OF entity_location_entities ON entities
+			WHEN NEW.id = '`+child.ID.String()+`' AND NEW.entity_location_entities IS NULL
+			BEGIN
+				SELECT RAISE(ABORT, 'forced reconcile failure');
+			END;
+		`)
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_, _ = tClient.Sql().ExecContext(context.Background(), `DROP TRIGGER IF EXISTS test_fail_clear_override`)
+		})
+
+		_, err = tRepos.Entities.UpdateByGroup(ctx, f.gid, EntityUpdate{
+			ID:           parent.ID,
+			Name:         testParentName,
+			Quantity:     1,
+			ParentID:     f.attic.ID,
+			EntityTypeID: locType(t, f.gid),
+		})
+		require.ErrorContains(t, err, "forced reconcile failure")
+
+		parentAfter, err := tRepos.Entities.GetOneByGroup(ctx, f.gid, parent.ID)
+		require.NoError(t, err)
+		require.NotNil(t, parentAfter.EntityType)
+		assert.False(t, parentAfter.EntityType.IsLocation, "parent type change must roll back when override reconciliation fails")
+
+		childAfter, err := tRepos.Entities.GetOneByGroup(ctx, f.gid, child.ID)
+		require.NoError(t, err)
+		require.NotNil(t, childAfter.LocationID)
+		assert.Equal(t, f.basement.ID, *childAfter.LocationID)
+	})
+}
+
+// #1871: child locations returned with a location must carry their item count,
+// like the location list does.
+func TestEntityLocation_GetOneByGroupChildItemCount(t *testing.T) {
+	ctx := context.Background()
+	f := newLocationFixture(t, "loc-child-item-count")
+
+	locType, err := tRepos.EntityTypes.GetDefault(ctx, f.gid, true)
+	require.NoError(t, err)
+
+	withItems, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+		Name:         "Shelf",
+		EntityTypeID: locType.ID,
+		ParentID:     f.attic.ID,
+	})
+	require.NoError(t, err)
+	empty, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+		Name:         "Box",
+		EntityTypeID: locType.ID,
+		ParentID:     f.attic.ID,
+	})
+	require.NoError(t, err)
+
+	for _, qty := range []float64{2, 5} {
+		_, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+			Name:         "Item",
+			EntityTypeID: f.itemType,
+			ParentID:     withItems.ID,
+			Quantity:     qty,
+		})
+		require.NoError(t, err)
+	}
+
+	attic, err := tRepos.Entities.GetOneByGroup(ctx, f.gid, f.attic.ID)
+	require.NoError(t, err)
+	require.Len(t, attic.Children, 2)
+
+	counts := map[uuid.UUID]float64{}
+	for _, c := range attic.Children {
+		counts[c.ID] = c.ItemCount
+	}
+	assert.InDelta(t, 7, counts[withItems.ID], 0)
+	assert.InDelta(t, 0, counts[empty.ID], 0)
 }

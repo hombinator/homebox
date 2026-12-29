@@ -14,6 +14,7 @@ type AllRepos struct {
 	AuthTokens          *TokenRepository
 	PasswordResetTokens *PasswordResetTokenRepository
 	APIKeys             *APIKeyRepository
+	FederatedCreds      *FederatedCredentialRepository
 	Groups              *GroupRepository
 	Entities            *EntityRepository
 	EntityTypes         *EntityTypeRepository
@@ -23,6 +24,7 @@ type AllRepos struct {
 	MaintEntry          *MaintenanceEntryRepository
 	Notifiers           *NotifierRepository
 	Exports             *ExportRepository
+	LabelTemplates      *LabelTemplatesRepository
 }
 
 // New constructs the repository container. searchEngine selects the free-text
@@ -37,6 +39,7 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 		AuthTokens:          &TokenRepository{db},
 		PasswordResetTokens: &PasswordResetTokenRepository{db},
 		APIKeys:             NewAPIKeyRepository(db),
+		FederatedCreds:      NewFederatedCredentialRepository(db),
 		Groups:              NewGroupRepository(db, attachments),
 		Entities:            &EntityRepository{db, bus, attachments, searchEngine},
 		EntityTypes:         &EntityTypeRepository{db, bus},
@@ -46,5 +49,6 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 		MaintEntry:          &MaintenanceEntryRepository{db},
 		Notifiers:           NewNotifierRepository(db),
 		Exports:             &ExportRepository{db},
+		LabelTemplates:      &LabelTemplatesRepository{db, bus},
 	}
 }

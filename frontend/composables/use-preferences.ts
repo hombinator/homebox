@@ -2,7 +2,7 @@ import type { Ref } from "vue";
 import type { EntitySummary } from "~/lib/api/types/data-contracts";
 import type { DaisyTheme } from "~~/lib/data/themes";
 
-export type ViewType = "table" | "card";
+export type ViewType = "list" | "card" | "table";
 
 export type DuplicateSettings = {
   copyMaintenance: boolean;
@@ -15,9 +15,11 @@ export type LocationViewPreferences = {
   showDetails: boolean;
   showEmpty: boolean;
   editorAdvancedView: boolean;
-  itemDisplayView: ViewType;
+  itemView: ViewType;
+  groupByLocation: boolean;
+  locationView: "house" | "tree";
   theme: DaisyTheme;
-  itemsPerTablePage: number;
+  itemsPerPage: number;
   tableHeaders?: {
     value: keyof EntitySummary;
     enabled: boolean;
@@ -37,18 +39,28 @@ export type LocationViewPreferences = {
     query: string;
     id: string;
   }[];
+  // Label template preferences
+  defaultTemplateId: string | null;
+  // Unit for label dimensions; null follows the locale
+  measurementSystem: "metric" | "imperial" | null;
 };
 export type PreferenceSyncConfig = Partial<Record<keyof LocationViewPreferences, boolean>>;
-type PreferenceChange = true | Record<string, PreferenceChange>;
+// An interface breaks the self-reference that a type alias cannot express.
+interface PreferenceChangeTree {
+  [key: string]: PreferenceChange;
+}
+type PreferenceChange = true | PreferenceChangeTree;
 type PreferenceChanges = Partial<Record<keyof LocationViewPreferences, PreferenceChange>>;
 
 const DEFAULT_PREFERENCES: LocationViewPreferences = {
   showDetails: true,
   showEmpty: true,
   editorAdvancedView: false,
-  itemDisplayView: "card",
+  itemView: "list",
+  groupByLocation: true,
+  locationView: "house",
   theme: "homebox",
-  itemsPerTablePage: 12,
+  itemsPerPage: 48,
   displayLegacyHeader: false,
   legacyImageFit: false,
   language: null,
@@ -64,9 +76,11 @@ const DEFAULT_PREFERENCES: LocationViewPreferences = {
     enabled: true,
   },
   savedSearches: [],
+  defaultTemplateId: null,
+  measurementSystem: null,
 };
 let syncConfig: PreferenceSyncConfig = {
-  itemDisplayView: false,
+  itemView: false,
   shownMultiTabWarning: false,
 };
 

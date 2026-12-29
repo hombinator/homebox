@@ -3,7 +3,10 @@
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
-  import type { ItemAttachment } from "~~/lib/api/types/data-contracts";
+  import type { EntitySummary, EntityTypeSummary, ItemAttachment, TreeItem } from "~~/lib/api/types/data-contracts";
+  import { descendants, findNode } from "~~/lib/locations/tree";
+  import { useEntityTypeStore } from "~~/stores/entityTypes";
+  import MdiMapMarker from "~icons/mdi/map-marker";
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import MdiPlus from "~icons/mdi/plus";
   import MdiPencil from "~icons/mdi/pencil";
@@ -21,10 +24,12 @@
   import { Badge } from "@/components/ui/badge";
   import { Separator } from "@/components/ui/separator";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
+  import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
   import BaseCard from "@/components/Base/Card.vue";
   import Currency from "~/components/global/Currency.vue";
   import DateTime from "~/components/global/DateTime.vue";
-  import LabelMaker from "~/components/global/LabelMaker.vue";
+  import PageQRCode from "~/components/global/PageQRCode.vue";
+  import LabelTemplatePrintButton from "~/components/LabelTemplate/PrintButton.vue";
   import Markdown from "~/components/global/Markdown.vue";
   import DetailsSection from "~/components/global/DetailsSection/DetailsSection.vue";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
@@ -32,7 +37,10 @@
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
   import LocationCard from "~/components/Location/Card.vue";
+  import LocationContainerCard from "~/components/Location/ContainerCard.vue";
   import TagChip from "~/components/Tag/Chip.vue";
+  import { getContrastTextColor } from "~/lib/utils";
+  import { getIconComponent } from "~/lib/icons";
 
   definePageMeta({
     middleware: ["auth"],
@@ -48,7 +56,7 @@
 
   const locationId = computed<string>(() => route.params.id as string);
 
-  const { data: location } = useAsyncData(locationId.value, async () => {
+  const { data: location, refresh: refreshLocation } = useAsyncData(locationId.value, async () => {
     const { data, error } = await api.items.getLocation(locationId.value);
     if (error) {
       toast.error(t("locations.toast.failed_load_location"));
@@ -59,28 +67,30 @@
     return data;
   });
 
-  const confirm = useConfirm();
-
-  async function confirmDelete() {
-    const { isCanceled } = await confirm.open(t("locations.location_items_delete_confirm"));
-    if (isCanceled) {
-      return;
-    }
-
-    const { error } = await api.items.deleteLocation(locationId.value);
-    if (error) {
-      toast.error(t("locations.toast.failed_delete_location"));
-      return;
-    }
-
-    toast.success(t("locations.toast.location_deleted"));
-    navigateTo("/locations");
+  function confirmDelete() {
+    if (!location.value) return;
+    const parentId = location.value.parent?.id;
+    openDialog(DialogID.DeleteLocation, {
+      params: { id: location.value.id, name: location.value.name },
+      onClose: deleted => {
+        if (deleted) navigateTo(parentId ? `/location/${parentId}` : "/locations");
+      },
+    });
   }
 
   function openCreateItem() {
     openDialog(DialogID.CreateEntity, {
       params: {
         baseType: "item",
+      },
+    });
+  }
+
+  function openCreateContainer(type: EntityTypeSummary) {
+    openDialog(DialogID.CreateEntity, {
+      params: {
+        baseType: "location",
+        entityTypeId: type.id,
       },
     });
   }
@@ -214,6 +224,62 @@
       watch: [locationId],
     }
   );
+
+  // Boxes and other containers: every location type besides the default one.
+  const entityTypeStore = useEntityTypeStore();
+  onMounted(() => {
+    entityTypeStore.ensureFetched().catch(error => console.error("Entity types fetch error:", error));
+  });
+
+  const containerGroups = computed(() =>
+    entityTypeStore.containerTypes
+      .map(type => ({
+        type,
+        containers: (location.value?.children ?? []).filter(child => child.entityType?.id === type.id),
+      }))
+      .filter(group => group.containers.length > 0)
+  );
+
+  const childLocations = computed(() => {
+    const containerTypeIds = new Set(entityTypeStore.containerTypes.map(type => type.id));
+    return (location.value?.children ?? []).filter(child => !containerTypeIds.has(child.entityType?.id ?? ""));
+  });
+
+  // Everything stored in the locations below this one, for previews and the total.
+  const { data: nested, refresh: refreshNested } = useAsyncData(
+    () => locationId.value + "_nested",
+    async () => {
+      const empty = { node: null as TreeItem | null, items: [] as EntitySummary[] };
+      const tree = await api.items.getTree();
+      const node = tree.error ? null : findNode(tree.data, locationId.value);
+      const below = node ? descendants(node) : [];
+      if (!node || below.length === 0) return empty;
+
+      const resp = await api.items.getAll({ parentIds: below.map(child => child.id) });
+      return resp.error ? empty : { node, items: resp.data.items };
+    },
+    {
+      watch: [locationId],
+    }
+  );
+
+  const nestedNames = computed(() => groupNamesByLocation(nested.value?.items ?? []));
+
+  function contentsOf(id: string): string[] {
+    const node = nested.value?.node ? findNode([nested.value.node], id) : null;
+    return [...(node?.children ?? []).map(child => child.name), ...(nestedNames.value.get(id) ?? [])];
+  }
+
+  const totalItems = computed(() => (items.value?.length ?? 0) + (nested.value?.items.length ?? 0));
+
+  function refreshContents() {
+    return Promise.all([refreshItemList(), refreshNested()]);
+  }
+
+  // Boxes can be moved, copied or deleted right from their cards.
+  onServerEvent(ServerEvent.EntityMutation, () => {
+    void Promise.all([refreshLocation(), refreshContents()]);
+  });
 </script>
 
 <template>
@@ -246,9 +312,17 @@
         <header :class="{ 'mb-2': location?.description }">
           <div class="flex flex-wrap items-end gap-2">
             <div
-              class="mb-auto flex size-12 items-center justify-center rounded-full bg-secondary text-secondary-foreground"
+              class="mb-auto flex size-12 items-center justify-center rounded-full"
+              :style="
+                location.entityType?.color
+                  ? {
+                      backgroundColor: location.entityType.color,
+                      color: getContrastTextColor(location.entityType.color),
+                    }
+                  : { backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }
+              "
             >
-              <MdiPackageVariant class="size-7" />
+              <component :is="getIconComponent(location.entityType?.icon, MdiMapMarker)" class="size-7" />
             </div>
             <div>
               <Breadcrumb v-if="location?.parent">
@@ -276,26 +350,46 @@
                   {{ $t("global.created") }}
                   <DateTime :date="location?.createdAt" />
                 </div>
+                <div v-if="nested?.node">· {{ $t("locations.total_items", { count: totalItems }) }}</div>
               </div>
               <div v-if="location.tags && location.tags.length > 0" class="mt-2 flex flex-wrap gap-1">
                 <TagChip v-for="tag in location.tags" :key="tag.id" :tag="tag" size="sm" />
               </div>
             </div>
             <div class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
-              <LabelMaker :id="location.id" type="location" />
-              <Button class="w-9 md:w-auto" @click="openCreateItem">
+              <LabelTemplatePrintButton :id="location.id" type="location" variant="outline" />
+              <PageQRCode />
+              <Button
+                v-for="type in entityTypeStore.containerTypes"
+                :key="type.id"
+                variant="outline"
+                class="w-9 md:w-auto"
+                :aria-label="$t('locations.create_container', { type: type.name })"
+                @click="openCreateContainer(type)"
+              >
+                <component :is="getIconComponent(type.icon, MdiPackageVariant)" />
+                <span class="hidden md:inline">
+                  {{ $t("locations.create_container", { type: type.name }) }}
+                </span>
+              </Button>
+              <Button class="w-9 md:w-auto" :aria-label="$t('components.location.create_item')" @click="openCreateItem">
                 <MdiPlus name="mdi-plus" />
                 <span class="hidden md:inline">
                   {{ $t("components.location.create_item") }}
                 </span>
               </Button>
-              <Button class="w-9 md:w-auto" @click="goToEdit">
+              <Button class="w-9 md:w-auto" :aria-label="$t('global.edit')" @click="goToEdit">
                 <MdiPencil name="mdi-pencil" />
                 <span class="hidden md:inline">
                   {{ $t("global.edit") }}
                 </span>
               </Button>
-              <Button variant="destructive" class="w-9 md:w-auto" @click="confirmDelete()">
+              <Button
+                variant="destructive"
+                class="w-9 md:w-auto"
+                :aria-label="$t('global.delete')"
+                @click="confirmDelete()"
+              >
                 <MdiDelete name="mdi-delete" />
                 <span class="hidden md:inline">
                   {{ $t("global.delete") }}
@@ -341,16 +435,38 @@
         </div>
       </BaseCard>
 
+      <!-- Boxes and other containers -->
+      <section v-for="group in containerGroups" :key="group.type.id" class="mt-6">
+        <BaseSectionHeader>
+          <span class="flex items-center gap-2">
+            {{ group.type.name }}
+            <Badge>{{ group.containers.length }}</Badge>
+          </span>
+        </BaseSectionHeader>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <LocationContainerCard
+            v-for="container in group.containers"
+            :key="container.id"
+            :container="container"
+            :contents="contentsOf(container.id)"
+          />
+        </div>
+      </section>
+
       <!-- Items in this location -->
       <section v-if="location && items">
-        <ItemViewSelectable :items="items" @refresh="refreshItemList" />
+        <ItemViewSelectable
+          :items="items"
+          :title="containerGroups.length > 0 ? $t('locations.loose_items') : undefined"
+          @refresh="refreshContents"
+        />
       </section>
 
       <!-- Child locations -->
-      <section v-if="location && location.children && location.children.length > 0" class="mt-6">
+      <section v-if="childLocations.length > 0" class="mt-6">
         <BaseSectionHeader class="mb-5"> {{ $t("locations.child_locations") }} </BaseSectionHeader>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <LocationCard v-for="child in location.children" :key="child.id" :location="child" />
+          <LocationCard v-for="child in childLocations" :key="child.id" :location="child" />
         </div>
       </section>
     </div>

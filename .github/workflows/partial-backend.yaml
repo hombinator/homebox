@@ -36,8 +36,7 @@ jobs:
 
           # Optional: working directory, useful for monorepos
           working-directory: backend
-          # Nur Code beanstanden, der seit dem Abzweig vom Original dazukam.
-          args: --timeout=6m --new-from-rev=v0.27.1
+          args: --timeout=6m
 
       - name: Build API
         run: task go:build

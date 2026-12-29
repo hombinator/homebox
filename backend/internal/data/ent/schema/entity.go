@@ -53,6 +53,31 @@ func (Entity) Fields() []ent.Field {
 		field.Bool("sync_child_entity_locations").
 			Default(false),
 
+		// Floor a location is on: 0 is the ground floor, negative numbers are
+		// below it, 100 is the attic. Unset if it isn't known or outside.
+		field.Int("floor").
+			Optional().
+			Nillable().
+			Min(-9).
+			Max(100),
+
+		// ------------------------------------
+		// stock
+		field.Enum("stock_mode").
+			Values("none", "count", "level").
+			Default("none"),
+		// How full the opened unit is, in percent. Only used with "level".
+		field.Int("stock_level").
+			Default(100).
+			Min(0).
+			Max(100),
+		// Restock once this many units are left; with "level", unopened ones.
+		field.Float("stock_min").
+			Default(0),
+		// How many units there should be after restocking, 0 if unset.
+		field.Float("stock_target").
+			Default(0),
+
 		// ------------------------------------
 		// item identification
 		field.String("serial_number").
@@ -74,6 +99,8 @@ func (Entity) Fields() []ent.Field {
 		field.Text("warranty_details").
 			MaxLen(1000).
 			Optional(),
+		field.Bool("notify_warranty_expiration").
+			Default(false),
 
 		// ------------------------------------
 		// item purchase

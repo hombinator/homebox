@@ -49,10 +49,9 @@
   const lengthIndicator = computed(() => {
     if (typeof local.value !== "string") return "";
     const max = props.maxLength ?? -1;
-    if (max !== -1) {
-      return `${utf8Length(local.value)}/${max}`;
-    }
-    return "";
+    const length = utf8Length(local.value);
+    // Only once it gets close to the limit.
+    return max !== -1 && length > max * 0.8 ? `${length}/${max}` : "";
   });
 </script>
 
@@ -68,8 +67,8 @@
       </div>
 
       <div class="col-span-1 flex items-center justify-start gap-2 md:col-span-3 md:justify-end">
-        <label class="text-xs text-foreground/70">{{ $t("global.preview") }}</label>
-        <Checkbox v-model="showPreview" />
+        <label :for="`${id}-preview`" class="text-xs text-foreground/70">{{ $t("global.preview") }}</label>
+        <Checkbox :id="`${id}-preview`" v-model="showPreview" />
       </div>
     </div>
 

@@ -1,9 +1,12 @@
 <script setup lang="ts">
   import type { ViewType } from "~~/composables/use-preferences";
   import type { EntitySummary } from "~~/lib/api/types/data-contracts";
-  import MdiCardTextOutline from "~icons/mdi/card-text-outline";
-  import MdiTable from "~icons/mdi/table";
-  import { Badge } from "@/components/ui/badge";
+  import MdiImageMultipleOutline from "~icons/mdi/image-multiple-outline";
+  import MdiCog from "~icons/mdi/cog-outline";
+  import { useDialog } from "@/components/ui/dialog-provider";
+  import { DialogID } from "~/components/ui/dialog-provider/utils";
+  import MdiFormatListBulleted from "~icons/mdi/format-list-bulleted";
+  import type { ItemGroups } from "./table/groups";
   import { Button, ButtonGroup } from "@/components/ui/button";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import DataTable from "./table/data-table.vue";
@@ -20,12 +23,18 @@
     pagination?: Pagination;
     disableSort?: boolean;
     title?: string;
+    /** Heading element, "h1" when the list is the whole page. */
+    as?: "h1" | "h2";
+    groups?: ItemGroups;
+    /** Leaves out the list, such as before the first results are there. */
+    hideItems?: boolean;
   }>();
 
   const emit = defineEmits<{
     (e: "refresh"): void;
   }>();
 
+  const { openDialog } = useDialog();
   const preferences = useViewPreferences();
   const { t } = useI18n();
   const columns = computed(() =>
@@ -36,19 +45,15 @@
     })
   );
 
-  const viewSet = computed(() => {
-    return !!props.view;
-  });
+  const itemView = computed(() => props.view ?? preferences.value.itemView);
 
-  const itemView = computed(() => {
-    return props.view ?? preferences.value.itemDisplayView;
-  });
+  // The table is for special cases, so it is in the settings.
+  const views = [
+    { id: "list", icon: MdiFormatListBulleted },
+    { id: "card", icon: MdiImageMultipleOutline },
+  ] as const;
 
-  function setViewPreference(view: ViewType) {
-    preferences.value.itemDisplayView = view;
-  }
-
-  const externalPagination = computed(() => !!props.pagination);
+  const total = computed(() => props.pagination?.totalSize ?? props.items.length);
 </script>
 
 <template>
@@ -56,61 +61,54 @@
     <MaintenanceEditModal />
     <ItemChangeDetails />
 
-    <BaseSectionHeader class="flex items-center justify-between" :class="{ 'mb-2 mt-4': !externalPagination }">
-      <div class="flex gap-2 text-nowrap">
-        {{ title ? title : $t("components.item.view.selectable.items") }}
-        <Badge v-if="!externalPagination">
-          {{ items.length }}
-        </Badge>
+    <div class="mb-3 flex flex-wrap items-center gap-2" :class="{ 'mt-4': as !== 'h1' }">
+      <BaseSectionHeader :as="as" class="mr-auto pb-0">
+        <span class="flex items-baseline gap-2">
+          {{ title ?? $t("components.item.view.selectable.items") }}
+          <span class="text-base font-normal tracking-normal text-muted-foreground">{{ total }}</span>
+        </span>
+      </BaseSectionHeader>
+      <div class="ml-auto flex items-center gap-2">
+        <slot name="controls" :view="itemView" />
+        <ButtonGroup v-if="!props.view" role="group" :aria-label="$t('components.item.view.selectable.view')">
+          <Button
+            v-for="option in views"
+            :key="option.id"
+            size="icon"
+            class="size-9"
+            :variant="itemView === option.id ? 'secondary' : 'outline'"
+            :aria-label="$t(`components.item.view.selectable.${option.id}`)"
+            :title="$t(`components.item.view.selectable.${option.id}`)"
+            :aria-pressed="itemView === option.id"
+            @click="preferences.itemView = option.id"
+          >
+            <component :is="option.icon" class="size-5" aria-hidden="true" />
+          </Button>
+        </ButtonGroup>
+        <Button
+          size="icon"
+          variant="outline"
+          class="size-9"
+          :aria-label="$t('components.item.view.table.table_settings')"
+          :title="$t('components.item.view.table.table_settings')"
+          @click="openDialog(DialogID.ItemTableSettings)"
+        >
+          <MdiCog class="size-5" aria-hidden="true" />
+        </Button>
       </div>
-      <template #subtitle>
-        <div
-          id="selectable-subtitle"
-          class="flex grow items-center px-2"
-          :class="{ hidden: !preferences.quickActions.enabled }"
-        />
-      </template>
-      <template #description>
-        <div v-if="!viewSet">
-          <ButtonGroup>
-            <Button size="sm" :variant="itemView === 'card' ? 'default' : 'outline'" @click="setViewPreference('card')">
-              <MdiCardTextOutline class="size-5" />
-              {{ $t("components.item.view.selectable.card") }}
-            </Button>
-            <Button
-              size="sm"
-              :variant="itemView === 'table' ? 'default' : 'outline'"
-              @click="setViewPreference('table')"
-            >
-              <MdiTable class="size-5" />
-              {{ $t("components.item.view.selectable.table") }}
-            </Button>
-          </ButtonGroup>
-        </div>
-      </template>
-    </BaseSectionHeader>
-
-    <p v-if="externalPagination && pagination!.totalSize > 0" class="mb-4 flex items-center text-base font-medium">
-      {{ $t("items.results", { total: pagination!.totalSize }) }}
-      <span class="ml-auto text-base">
-        {{
-          $t("items.pages", {
-            page: pagination!.page,
-            totalPages: Math.ceil(pagination!.totalSize / pagination!.pageSize),
-          })
-        }}
-      </span>
-    </p>
+    </div>
+    <slot name="filters" />
+    <slot name="notice" />
 
     <DataTable
+      v-if="!hideItems"
       :view="itemView"
       :columns="preferences.quickActions.enabled ? columns : columns.filter(c => c.enableHiding !== false)"
       :data="items"
       :location-flat-tree="locationFlatTree"
       :external-pagination="pagination"
+      :groups="itemView === 'table' ? undefined : groups"
       @refresh="$emit('refresh')"
     />
   </section>
 </template>
-
-<style scoped></style>

@@ -173,6 +173,76 @@ func (_c *EntityCreate) SetNillableSyncChildEntityLocations(v *bool) *EntityCrea
 	return _c
 }
 
+// SetFloor sets the "floor" field.
+func (_c *EntityCreate) SetFloor(v int) *EntityCreate {
+	_c.mutation.SetFloor(v)
+	return _c
+}
+
+// SetNillableFloor sets the "floor" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableFloor(v *int) *EntityCreate {
+	if v != nil {
+		_c.SetFloor(*v)
+	}
+	return _c
+}
+
+// SetStockMode sets the "stock_mode" field.
+func (_c *EntityCreate) SetStockMode(v entity.StockMode) *EntityCreate {
+	_c.mutation.SetStockMode(v)
+	return _c
+}
+
+// SetNillableStockMode sets the "stock_mode" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableStockMode(v *entity.StockMode) *EntityCreate {
+	if v != nil {
+		_c.SetStockMode(*v)
+	}
+	return _c
+}
+
+// SetStockLevel sets the "stock_level" field.
+func (_c *EntityCreate) SetStockLevel(v int) *EntityCreate {
+	_c.mutation.SetStockLevel(v)
+	return _c
+}
+
+// SetNillableStockLevel sets the "stock_level" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableStockLevel(v *int) *EntityCreate {
+	if v != nil {
+		_c.SetStockLevel(*v)
+	}
+	return _c
+}
+
+// SetStockMin sets the "stock_min" field.
+func (_c *EntityCreate) SetStockMin(v float64) *EntityCreate {
+	_c.mutation.SetStockMin(v)
+	return _c
+}
+
+// SetNillableStockMin sets the "stock_min" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableStockMin(v *float64) *EntityCreate {
+	if v != nil {
+		_c.SetStockMin(*v)
+	}
+	return _c
+}
+
+// SetStockTarget sets the "stock_target" field.
+func (_c *EntityCreate) SetStockTarget(v float64) *EntityCreate {
+	_c.mutation.SetStockTarget(v)
+	return _c
+}
+
+// SetNillableStockTarget sets the "stock_target" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableStockTarget(v *float64) *EntityCreate {
+	if v != nil {
+		_c.SetStockTarget(*v)
+	}
+	return _c
+}
+
 // SetSerialNumber sets the "serial_number" field.
 func (_c *EntityCreate) SetSerialNumber(v string) *EntityCreate {
 	_c.mutation.SetSerialNumber(v)
@@ -253,6 +323,20 @@ func (_c *EntityCreate) SetWarrantyDetails(v string) *EntityCreate {
 func (_c *EntityCreate) SetNillableWarrantyDetails(v *string) *EntityCreate {
 	if v != nil {
 		_c.SetWarrantyDetails(*v)
+	}
+	return _c
+}
+
+// SetNotifyWarrantyExpiration sets the "notify_warranty_expiration" field.
+func (_c *EntityCreate) SetNotifyWarrantyExpiration(v bool) *EntityCreate {
+	_c.mutation.SetNotifyWarrantyExpiration(v)
+	return _c
+}
+
+// SetNillableNotifyWarrantyExpiration sets the "notify_warranty_expiration" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableNotifyWarrantyExpiration(v *bool) *EntityCreate {
+	if v != nil {
+		_c.SetNotifyWarrantyExpiration(*v)
 	}
 	return _c
 }
@@ -582,9 +666,29 @@ func (_c *EntityCreate) defaults() {
 		v := entity.DefaultSyncChildEntityLocations
 		_c.mutation.SetSyncChildEntityLocations(v)
 	}
+	if _, ok := _c.mutation.StockMode(); !ok {
+		v := entity.DefaultStockMode
+		_c.mutation.SetStockMode(v)
+	}
+	if _, ok := _c.mutation.StockLevel(); !ok {
+		v := entity.DefaultStockLevel
+		_c.mutation.SetStockLevel(v)
+	}
+	if _, ok := _c.mutation.StockMin(); !ok {
+		v := entity.DefaultStockMin
+		_c.mutation.SetStockMin(v)
+	}
+	if _, ok := _c.mutation.StockTarget(); !ok {
+		v := entity.DefaultStockTarget
+		_c.mutation.SetStockTarget(v)
+	}
 	if _, ok := _c.mutation.LifetimeWarranty(); !ok {
 		v := entity.DefaultLifetimeWarranty
 		_c.mutation.SetLifetimeWarranty(v)
+	}
+	if _, ok := _c.mutation.NotifyWarrantyExpiration(); !ok {
+		v := entity.DefaultNotifyWarrantyExpiration
+		_c.mutation.SetNotifyWarrantyExpiration(v)
 	}
 	if _, ok := _c.mutation.PurchasePrice(); !ok {
 		v := entity.DefaultPurchasePrice
@@ -646,6 +750,33 @@ func (_c *EntityCreate) check() error {
 	if _, ok := _c.mutation.SyncChildEntityLocations(); !ok {
 		return &ValidationError{Name: "sync_child_entity_locations", err: errors.New(`ent: missing required field "Entity.sync_child_entity_locations"`)}
 	}
+	if v, ok := _c.mutation.Floor(); ok {
+		if err := entity.FloorValidator(v); err != nil {
+			return &ValidationError{Name: "floor", err: fmt.Errorf(`ent: validator failed for field "Entity.floor": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.StockMode(); !ok {
+		return &ValidationError{Name: "stock_mode", err: errors.New(`ent: missing required field "Entity.stock_mode"`)}
+	}
+	if v, ok := _c.mutation.StockMode(); ok {
+		if err := entity.StockModeValidator(v); err != nil {
+			return &ValidationError{Name: "stock_mode", err: fmt.Errorf(`ent: validator failed for field "Entity.stock_mode": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.StockLevel(); !ok {
+		return &ValidationError{Name: "stock_level", err: errors.New(`ent: missing required field "Entity.stock_level"`)}
+	}
+	if v, ok := _c.mutation.StockLevel(); ok {
+		if err := entity.StockLevelValidator(v); err != nil {
+			return &ValidationError{Name: "stock_level", err: fmt.Errorf(`ent: validator failed for field "Entity.stock_level": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.StockMin(); !ok {
+		return &ValidationError{Name: "stock_min", err: errors.New(`ent: missing required field "Entity.stock_min"`)}
+	}
+	if _, ok := _c.mutation.StockTarget(); !ok {
+		return &ValidationError{Name: "stock_target", err: errors.New(`ent: missing required field "Entity.stock_target"`)}
+	}
 	if v, ok := _c.mutation.SerialNumber(); ok {
 		if err := entity.SerialNumberValidator(v); err != nil {
 			return &ValidationError{Name: "serial_number", err: fmt.Errorf(`ent: validator failed for field "Entity.serial_number": %w`, err)}
@@ -668,6 +799,9 @@ func (_c *EntityCreate) check() error {
 		if err := entity.WarrantyDetailsValidator(v); err != nil {
 			return &ValidationError{Name: "warranty_details", err: fmt.Errorf(`ent: validator failed for field "Entity.warranty_details": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.NotifyWarrantyExpiration(); !ok {
+		return &ValidationError{Name: "notify_warranty_expiration", err: errors.New(`ent: missing required field "Entity.notify_warranty_expiration"`)}
 	}
 	if _, ok := _c.mutation.PurchasePrice(); !ok {
 		return &ValidationError{Name: "purchase_price", err: errors.New(`ent: missing required field "Entity.purchase_price"`)}
@@ -765,6 +899,26 @@ func (_c *EntityCreate) createSpec() (*Entity, *sqlgraph.CreateSpec) {
 		_spec.SetField(entity.FieldSyncChildEntityLocations, field.TypeBool, value)
 		_node.SyncChildEntityLocations = value
 	}
+	if value, ok := _c.mutation.Floor(); ok {
+		_spec.SetField(entity.FieldFloor, field.TypeInt, value)
+		_node.Floor = &value
+	}
+	if value, ok := _c.mutation.StockMode(); ok {
+		_spec.SetField(entity.FieldStockMode, field.TypeEnum, value)
+		_node.StockMode = value
+	}
+	if value, ok := _c.mutation.StockLevel(); ok {
+		_spec.SetField(entity.FieldStockLevel, field.TypeInt, value)
+		_node.StockLevel = value
+	}
+	if value, ok := _c.mutation.StockMin(); ok {
+		_spec.SetField(entity.FieldStockMin, field.TypeFloat64, value)
+		_node.StockMin = value
+	}
+	if value, ok := _c.mutation.StockTarget(); ok {
+		_spec.SetField(entity.FieldStockTarget, field.TypeFloat64, value)
+		_node.StockTarget = value
+	}
 	if value, ok := _c.mutation.SerialNumber(); ok {
 		_spec.SetField(entity.FieldSerialNumber, field.TypeString, value)
 		_node.SerialNumber = value
@@ -788,6 +942,10 @@ func (_c *EntityCreate) createSpec() (*Entity, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.WarrantyDetails(); ok {
 		_spec.SetField(entity.FieldWarrantyDetails, field.TypeString, value)
 		_node.WarrantyDetails = value
+	}
+	if value, ok := _c.mutation.NotifyWarrantyExpiration(); ok {
+		_spec.SetField(entity.FieldNotifyWarrantyExpiration, field.TypeBool, value)
+		_node.NotifyWarrantyExpiration = value
 	}
 	if value, ok := _c.mutation.PurchaseDate(); ok {
 		_spec.SetField(entity.FieldPurchaseDate, field.TypeTime, value)

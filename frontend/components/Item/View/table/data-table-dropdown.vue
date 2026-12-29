@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import type { HTMLAttributes } from "vue";
   import { MoreHorizontal } from "lucide-vue-next";
   import { Button } from "@/components/ui/button";
   import {
@@ -9,27 +10,49 @@
     DropdownMenuTrigger,
     DropdownMenuSeparator,
   } from "@/components/ui/dropdown-menu";
+  import type { ViewType } from "~~/composables/use-preferences";
   import type { EntitySummary } from "~/lib/api/types/data-contracts";
   import type { Column, Row, Table } from "@tanstack/vue-table";
   import { useI18n } from "vue-i18n";
   import { toast } from "~/components/ui/sonner";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
-  import { formatValueAsCsvField } from "~/lib/utils";
+  import { cn, formatValueAsCsvField } from "~/lib/utils";
 
   const { t } = useI18n();
   const api = useUserApi();
   const confirm = useConfirm();
   const preferences = useViewPreferences();
   const { openDialog } = useDialog();
+  const { isQuickPrintAvailable, quickPrintItems } = useQuickPrint();
+
+  const isQuickPrinting = ref(false);
+
+  async function handleQuickPrint(itemIds: string[]) {
+    isQuickPrinting.value = true;
+    try {
+      const success = await quickPrintItems(itemIds);
+      if (success) {
+        toast.success(t("components.item.view.table.dropdown.quick_print_success"));
+      } else {
+        // Should not happen if isQuickPrintAvailable is true, but fallback to dialog
+        openDialog(DialogID.PrintLabelTemplate, { params: { itemIds } });
+      }
+    } catch (e) {
+      toast.error(t("components.item.view.table.dropdown.quick_print_failed"), { description: (e as Error).message });
+    } finally {
+      isQuickPrinting.value = false;
+    }
+  }
 
   const props = defineProps<{
+    class?: HTMLAttributes["class"];
     item?: EntitySummary;
     multi?: {
       items: Row<EntitySummary>[];
       columns: Column<EntitySummary>[];
     };
-    view: "table" | "card";
+    view: ViewType;
     table: Table<EntitySummary>;
   }>();
 
@@ -158,8 +181,8 @@
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
       <Button
-        :variant="view === 'table' ? 'ghost' : 'outline'"
-        class="size-8 p-0 hover:bg-primary hover:text-primary-foreground"
+        :variant="view === 'card' ? 'outline' : 'ghost'"
+        :class="cn('size-8 p-0 hover:bg-primary hover:text-primary-foreground', props.class)"
       >
         <span class="sr-only">{{ t("components.item.view.table.dropdown.open_menu") }}</span>
         <MoreHorizontal class="size-4" />
@@ -241,6 +264,32 @@
           multi
             ? t("components.item.view.table.dropdown.duplicate_selected")
             : t("components.item.view.table.dropdown.duplicate_item")
+        }}
+      </DropdownMenuItem>
+      <!-- quick print (default template and server label printer configured) -->
+      <DropdownMenuItem
+        v-if="isQuickPrintAvailable"
+        :disabled="isQuickPrinting"
+        @click="handleQuickPrint(multi ? multi.items.map(row => row.original.id) : [item!.id])"
+      >
+        {{
+          multi
+            ? t("components.item.view.table.dropdown.quick_print_selected")
+            : t("components.item.view.table.dropdown.quick_print_item")
+        }}
+      </DropdownMenuItem>
+      <!-- print labels (with dialog) -->
+      <DropdownMenuItem
+        @click="
+          openDialog(DialogID.PrintLabelTemplate, {
+            params: { itemIds: multi ? multi.items.map(row => row.original.id) : [item!.id] },
+          })
+        "
+      >
+        {{
+          multi
+            ? t("components.item.view.table.dropdown.print_labels_selected")
+            : t("components.item.view.table.dropdown.print_label_item")
         }}
       </DropdownMenuItem>
       <!-- delete -->

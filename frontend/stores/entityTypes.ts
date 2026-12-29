@@ -1,6 +1,15 @@
 import { defineStore } from "pinia";
 import type { EntityTypeSummary } from "~~/lib/api/types/data-contracts";
 
+// Types come sorted by name. The oldest one is the default, as in the backend's
+// GetDefault, so adding a "Box" type does not turn new locations into boxes.
+function oldest(types: EntityTypeSummary[]): EntityTypeSummary | null {
+  return types.reduce<EntityTypeSummary | null>(
+    (first, type) => (first && new Date(first.createdAt) <= new Date(type.createdAt) ? first : type),
+    null
+  );
+}
+
 export const useEntityTypeStore = defineStore("entityTypes", {
   state: () => ({
     types: null as EntityTypeSummary[] | null,
@@ -16,6 +25,16 @@ export const useEntityTypeStore = defineStore("entityTypes", {
     },
     itemTypes(state): EntityTypeSummary[] {
       return (state.types ?? []).filter(t => !t.isLocation);
+    },
+    defaultLocationType(): EntityTypeSummary | null {
+      return oldest(this.locationTypes);
+    },
+    defaultItemType(): EntityTypeSummary | null {
+      return oldest(this.itemTypes);
+    },
+    /** Location types besides the default one, such as boxes. */
+    containerTypes(): EntityTypeSummary[] {
+      return this.locationTypes.filter(t => t.id !== this.defaultLocationType?.id);
     },
   },
   actions: {

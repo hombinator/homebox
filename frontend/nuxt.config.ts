@@ -19,6 +19,15 @@ export default defineNuxtConfig({
     "@vite-pwa/nuxt",
     "unplugin-icons/nuxt",
     "shadcn-nuxt",
+    // shadcn-nuxt registers components/ui without a file type, so Nuxt also reads each
+    // index.ts as a component and warns about 28 duplicate names. Has to follow it.
+    (_options, nuxt) => {
+      nuxt.hook("components:dirs", dirs => {
+        for (const dir of dirs) {
+          if (typeof dir === "object" && /[\\/]components[\\/]ui$/.test(dir.path)) dir.extensions = ["vue"];
+        }
+      });
+    },
     "@nuxt/eslint",
   ],
 
@@ -40,6 +49,8 @@ export default defineNuxtConfig({
   },
 
   nitro: {
+    // Dev proxy always runs at root — subpath is only relevant in production
+    // where the Go backend handles it.
     devProxy: {
       "/api": {
         target: "http://localhost:7745/api",
@@ -50,20 +61,23 @@ export default defineNuxtConfig({
   },
 
   app: {
+    // cdnURL "./" produces relative asset paths in the built HTML (e.g. ./_nuxt/app.js).
+    // These are resolved by the <base href> tag that the Go backend injects at runtime.
+    cdnURL: "./",
     head: {
-      script: [{ src: "/set-theme.js" }],
+      script: [{ src: "./set-theme.js" }],
     },
   },
 
-  css: ["@/assets/css/main.css"],
+  css: ["@fontsource-variable/schibsted-grotesk", "@/assets/css/main.css"],
 
   pwa: {
     workbox: {
-      navigateFallbackDenylist: [/^\/api/],
+      navigateFallbackDenylist: [/\/api\/v\d+/],
       cleanupOutdatedCaches: true,
       runtimeCaching: [
         {
-          urlPattern: /^\/api/,
+          urlPattern: /\/api\/v\d+/,
           handler: "NetworkFirst",
           method: "GET",
           options: {
@@ -88,7 +102,7 @@ export default defineNuxtConfig({
       short_name: "Homebox",
       description: "Home Inventory App",
       theme_color: "#5b7f67",
-      start_url: "/home",
+      start_url: "./home",
       icons: [
         {
           src: "pwa-192x192.png",

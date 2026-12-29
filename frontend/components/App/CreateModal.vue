@@ -1,6 +1,6 @@
 <template>
   <Dialog v-if="isDesktop" :dialog-id="dialogId">
-    <DialogScrollContent>
+    <DialogScrollContent :class="contentClass">
       <DialogHeader>
         <div class="mr-4 flex place-items-center justify-between">
           <DialogTitle>
@@ -33,16 +33,14 @@
 
   <Drawer v-else :dialog-id="dialogId">
     <DrawerContent class="max-h-[90%]">
-      <DrawerHeader>
+      <DrawerHeader class="flex items-center justify-between gap-2 pb-2 text-left">
         <DrawerTitle>
           <slot name="title">
             {{ title }}
           </slot>
         </DrawerTitle>
-      </DrawerHeader>
-      <div class="flex justify-center">
         <slot name="header-actions" />
-      </div>
+      </DrawerHeader>
 
       <div class="m-2 overflow-y-auto p-2">
         <slot />
@@ -64,5 +62,6 @@
     dialogId: DialogID;
     title?: string;
     hideFooter?: boolean;
+    contentClass?: string;
   }>();
 </script>

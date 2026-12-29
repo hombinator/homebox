@@ -3,7 +3,7 @@
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Detail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
-  import type { ItemAttachment } from "~~/lib/api/types/data-contracts";
+  import type { EntityPatch, ItemAttachment } from "~~/lib/api/types/data-contracts";
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import MdiPlus from "~icons/mdi/plus";
   import MdiMinus from "~icons/mdi/minus";
@@ -11,6 +11,7 @@
   import MdiPlusBoxMultipleOutline from "~icons/mdi/plus-box-multiple-outline";
   import MdiContentSaveEdit from "~icons/mdi/content-save-edit";
   import MdiDotsVertical from "~icons/mdi/dots-vertical";
+  import MdiMapMarkerOutline from "~icons/mdi/map-marker-outline";
   import { Separator } from "@/components/ui/separator";
   import {
     DropdownMenu,
@@ -34,17 +35,21 @@
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import BaseContainer from "@/components/Base/Container.vue";
   import ItemImageDialog from "~/components/Item/ImageDialog.vue";
+  import ItemStock from "~/components/Item/Stock.vue";
   import ItemDuplicateSettings from "~/components/Item/DuplicateSettings.vue";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
   import TagChip from "~/components/Tag/Chip.vue";
   import DateTime from "~/components/global/DateTime.vue";
-  import LabelMaker from "~/components/global/LabelMaker.vue";
+  import PageQRCode from "~/components/global/PageQRCode.vue";
+  import LabelTemplatePrintButton from "~/components/LabelTemplate/PrintButton.vue";
   import Markdown from "~/components/global/Markdown.vue";
   import BaseCard from "@/components/Base/Card.vue";
   import CopyText from "@/components/global/CopyText.vue";
   import DetailsSection from "~/components/global/DetailsSection/DetailsSection.vue";
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
+  import { getContrastTextColor } from "~/lib/utils";
+  import { getIconComponent } from "~/lib/icons";
 
   const { t } = useI18n();
 
@@ -98,16 +103,15 @@
       return;
     }
 
-    const newQuantity = item.value.quantity + amount;
-    if (newQuantity < 0) {
+    if (item.value.quantity + amount < 0) {
       toast.error(t("items.toast.quantity_cannot_negative"));
       return;
     }
 
     const resp = await api.items.patch(item.value.id, {
       id: item.value.id,
-      quantity: newQuantity,
-    });
+      quantityDelta: amount,
+    } as EntityPatch);
 
     if (resp.error) {
       toast.error(t("items.toast.failed_adjust_quantity"));
@@ -213,6 +217,12 @@
     ];
   });
 
+  // The breadcrumb follows the parent chain, so when the parent is an item it
+  // shows where the parent is, not necessarily where this item is (#1688).
+  const hasParentItem = computed(() => !!item.value?.parent && !item.value.parent.entityType?.isLocation);
+  // locationId is only set when the item has a location of its own.
+  const hasOwnLocation = computed(() => hasParentItem.value && !!item.value?.locationId);
+
   const itemDetails = computed<Details>(() => {
     if (!item.value) {
       return [];
@@ -223,6 +233,11 @@
         name: "items.quantity",
         text: item.value?.quantity,
         slot: "quantity",
+      },
+      {
+        name: "items.location",
+        text: item.value?.location?.name || "",
+        slot: "location",
       },
       {
         name: "items.serial_number",
@@ -241,11 +256,11 @@
       },
       {
         name: "items.insured",
-        text: item.value?.insured ? "Yes" : "No",
+        text: item.value?.insured ? t("global.yes") : t("global.no"),
       },
       {
         name: "items.archived",
-        text: item.value?.archived ? "Yes" : "No",
+        text: item.value?.archived ? t("global.yes") : t("global.no"),
       },
       {
         name: "items.notes",
@@ -335,7 +350,7 @@
     const details: Details = [
       {
         name: "items.lifetime_warranty",
-        text: item.value?.lifetimeWarranty ? "Yes" : "No",
+        text: item.value?.lifetimeWarranty ? t("global.yes") : t("global.no"),
       },
     ];
 
@@ -403,7 +418,9 @@
     if (preferences.value.showEmpty) {
       return true;
     }
-    return item.value?.soldTo || item.value?.soldPrice !== 0 || validDate(item.value?.soldDate);
+    return (
+      item.value?.soldTo || item.value?.soldPrice !== 0 || validDate(item.value?.soldDate) || item.value?.soldNotes
+    );
   });
 
   const soldDetails = computed<Details>(() => {
@@ -422,6 +439,11 @@
         text: item.value?.soldDate || "",
         type: "date",
         date: true,
+      },
+      {
+        name: "items.sold_notes",
+        type: "markdown",
+        text: item.value?.soldNotes || "",
       },
     ];
 
@@ -466,6 +488,11 @@
         to: `/item/${itemId.value}`,
       },
       {
+        id: "history",
+        name: "menu.history",
+        to: `/item/${itemId.value}/history`,
+      },
+      {
         id: "log",
         name: "global.maintenance",
         to: `/item/${itemId.value}/maintenance`,
@@ -492,6 +519,20 @@
     return resp.data;
   });
 
+  const ownLocationPath = computedAsync(async () => {
+    const locationId = hasOwnLocation.value ? item.value?.location?.id : undefined;
+    if (!locationId) {
+      return [];
+    }
+
+    const resp = await api.items.fullpath(locationId);
+    if (resp.error) {
+      return [];
+    }
+
+    return resp.data;
+  });
+
   const { data: items, refresh: refreshItemList } = useAsyncData(
     () => itemId.value + "_item_list",
     async () => {
@@ -499,8 +540,9 @@
         return [];
       }
 
+      // parentIds matches by location, which drops children stored elsewhere.
       const resp = await api.items.getAll({
-        parentIds: [itemId.value],
+        parentItemIds: [itemId.value],
       });
 
       if (resp.error) {
@@ -657,9 +699,17 @@
         <header :class="{ 'mb-2': item.description }">
           <div class="flex flex-wrap items-end gap-2">
             <div
-              class="mb-auto flex size-12 items-center justify-center rounded-full bg-secondary text-secondary-foreground"
+              class="mb-auto flex size-12 items-center justify-center rounded-full"
+              :style="
+                item.entityType?.color
+                  ? {
+                      backgroundColor: item.entityType.color,
+                      color: getContrastTextColor(item.entityType.color),
+                    }
+                  : { backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }
+              "
             >
-              <MdiPackageVariant class="size-7" />
+              <component :is="getIconComponent(item.entityType?.icon, MdiPackageVariant)" class="size-7" />
             </div>
             <div>
               <Breadcrumb v-if="fullpath && fullpath.length > 0">
@@ -681,6 +731,25 @@
                   </BreadcrumbItem>
                 </BreadcrumbList>
               </Breadcrumb>
+              <div
+                v-if="ownLocationPath && ownLocationPath.length > 0"
+                class="flex flex-wrap items-center gap-1 text-sm text-foreground/70"
+              >
+                <MdiMapMarkerOutline class="size-4 shrink-0" />
+                <Breadcrumb :aria-label="$t('items.location')">
+                  <BreadcrumbList>
+                    <BreadcrumbItem v-for="(part, idx) in ownLocationPath" :key="part.id">
+                      <BreadcrumbLink as-child class="text-foreground/70 hover:underline">
+                        <NuxtLink :to="`/${part.type}/${part.id}`">
+                          {{ part.name }}
+                        </NuxtLink>
+                      </BreadcrumbLink>
+                      <BreadcrumbSeparator v-if="idx < ownLocationPath.length - 1" :key="`sep-${part.id}`" />
+                    </BreadcrumbItem>
+                  </BreadcrumbList>
+                </Breadcrumb>
+                <span>({{ $t("items.own_location") }})</span>
+              </div>
               <h1 class="text-wrap pb-1 text-2xl">
                 {{ item ? item.name : "" }}
               </h1>
@@ -700,12 +769,8 @@
               </div>
             </div>
             <div class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
-              <LabelMaker
-                v-if="typeof item.assetId === 'string' && item.assetId != ''"
-                :id="item.assetId"
-                type="asset"
-              />
-              <LabelMaker v-else :id="item.id" type="item" />
+              <LabelTemplatePrintButton :id="item.id" type="item" />
+              <PageQRCode />
               <Button class="w-9 md:w-auto" :aria-label="$t('global.create_subitem')" @click="createSubitem">
                 <MdiPlus />
                 <span class="hidden md:inline">{{ $t("global.create_subitem") }}</span>
@@ -763,7 +828,13 @@
     <section>
       <div class="space-y-6">
         <!-- this renders the other pages content -->
-        <NuxtPage :item="item" :page-key="itemId" />
+        <NuxtPage :item="item" :page-key="itemId" @changed="refresh" />
+
+        <!-- First, so it's one tap away after scanning a label. -->
+        <Card v-if="item && !hasNested && item.stockMode !== 'none'" class="p-4">
+          <h2 class="mb-2 text-lg font-medium">{{ $t("items.stock.title") }}</h2>
+          <ItemStock :item="item" wide class="max-w-lg" @updated="item = $event" />
+        </Card>
 
         <!-- anything in this is not rendered if on another page -->
         <BaseCard v-if="!hasNested" collapsable>
@@ -780,16 +851,37 @@
             </div>
           </template>
           <DetailsSection :details="itemDetails">
+            <template #location="{ detail }">
+              <NuxtLink v-if="item.location" :to="`/location/${item.location.id}`" class="hover:underline">
+                {{ detail.text }}
+              </NuxtLink>
+              <span v-if="item.location && hasParentItem" class="ml-1 text-foreground/70">
+                ({{ hasOwnLocation ? $t("items.own_location") : $t("items.location_from_parent") }})
+              </span>
+            </template>
             <template #quantity="{ detail }">
               <div class="flex items-center">
                 {{ detail.text }}
                 <span
+                  v-if="item?.stockMode === 'none'"
                   class="my-0 ml-4 inline-flex gap-2 opacity-10 transition-opacity duration-75 group-hover:opacity-100"
                 >
-                  <Button size="icon" variant="outline" class="size-8 rounded-full" @click="adjustQuantity(-1)">
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    class="size-8 rounded-full"
+                    :aria-label="$t('items.decrease_quantity')"
+                    @click="adjustQuantity(-1)"
+                  >
                     <MdiMinus class="size-3" />
                   </Button>
-                  <Button size="icon" variant="outline" class="size-8 rounded-full" @click="adjustQuantity(1)">
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    class="size-8 rounded-full"
+                    :aria-label="$t('items.increase_quantity')"
+                    @click="adjustQuantity(1)"
+                  >
                     <MdiPlus class="size-3" />
                   </Button>
                 </span>

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/samber/lo"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -184,6 +185,10 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 		trace.WithAttributes(attribute.String("group.id", gid.String())))
 	defer span.End()
 
+	// A single entry in the history for the whole file.
+	recordCtx := ctx
+	ctx = repo.WithoutHistory(ctx)
+
 	_, readSpan := entityServiceTracer().Start(ctx, "service.EntityService.CsvImport.readCsv")
 	sheet := reporting.IOSheet{}
 
@@ -272,6 +277,8 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 	importCtx, importSpan := entityServiceTracer().Start(ctx, "service.EntityService.CsvImport.importRows",
 		trace.WithAttributes(attribute.Int("rows.count", len(sheet.Rows))))
 	defer importSpan.End()
+
+	_, hasLocationCol := sheet.GetColumn("HB.location")
 
 	finished := 0
 
@@ -422,10 +429,13 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 			}
 		})
 
+		parentID, locationOverrideID := resolveCSVUpdateLocations(createRequired, hasLocationCol, locationID, entity)
+
 		updateEntity := repo.EntityUpdate{
-			ID:       entity.ID,
-			TagIDs:   tagIds,
-			ParentID: locationID,
+			ID:         entity.ID,
+			TagIDs:     tagIds,
+			ParentID:   parentID,
+			LocationID: locationOverrideID,
 
 			Name:        row.Name,
 			Description: row.Description,
@@ -474,9 +484,24 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 		return 0, err
 	}
 
+	svc.repo.Entities.RecordBulk(recordCtx, gid, entityevent.KindImported, finished)
 	importSpan.SetAttributes(attribute.Int("rows.imported.count", finished))
 	span.SetAttributes(attribute.Int("rows.imported.count", finished))
 	return finished, nil
+}
+
+func resolveCSVUpdateLocations(createRequired, hasLocationCol bool, resolvedLocationID uuid.UUID, existing repo.EntityOut) (parentID, locationID uuid.UUID) {
+	if createRequired || hasLocationCol {
+		return resolvedLocationID, uuid.Nil
+	}
+	if existing.Parent != nil {
+		parentID = existing.Parent.ID
+	}
+	parentIsLocation := existing.Parent != nil && existing.Parent.EntityType != nil && existing.Parent.EntityType.IsLocation
+	if existing.LocationID != nil && !parentIsLocation {
+		locationID = *existing.LocationID
+	}
+	return parentID, locationID
 }
 
 // csvImportRowLocation resolves the leaf location for a CSV import row, creating
@@ -484,6 +509,10 @@ func (svc *EntityService) CsvImport(ctx context.Context, gid uuid.UUID, data io.
 // as a cache of already-known location paths and is updated in place with any
 // locations that are created. It returns the ID of the row's leaf location.
 func (svc *EntityService) csvImportRowLocation(ctx context.Context, gid uuid.UUID, row reporting.ExportCSVRow, locationMap map[string]uuid.UUID) (uuid.UUID, error) {
+	if len(row.Location) == 0 {
+		return uuid.Nil, nil
+	}
+
 	path := serializeLocation(row.Location)
 
 	locationID, ok := locationMap[path]
