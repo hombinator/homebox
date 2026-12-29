@@ -1,17 +1,23 @@
 <template>
   <Card class="px-3 py-2 sm:px-5">
     <section v-for="section in sections" :key="section.group?.id" class="group/section">
-      <GroupHeading v-if="section.group" :group="section.group" class="pb-1.5 pt-4 group-first/section:pt-2" />
-      <ul class="divide-y">
+      <GroupHeading
+        v-if="section.group"
+        :group="section.group"
+        :collapsed="isCollapsed(section.group.id)"
+        class="pb-1 pt-3 group-first/section:pt-1"
+        @toggle="toggle(section.group.id)"
+      />
+      <ul v-if="!section.group || !isCollapsed(section.group.id)" class="divide-y">
         <li
           v-for="row in section.rows"
           :key="row.id"
-          class="grid min-h-14 items-center gap-x-3 py-2"
-          :class="
-            selectable
-              ? 'grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[auto_auto_minmax(0,1.6fr)_minmax(0,1fr)_16rem_auto]'
-              : 'grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[auto_minmax(0,1.6fr)_minmax(0,1fr)_16rem]'
-          "
+          class="-mx-2 grid min-h-14 items-center gap-x-3 rounded-lg p-2"
+          :class="[
+            columns,
+            { 'cursor-pointer': preview, 'rounded-lg bg-accent': preview?.active.value?.id === row.id },
+          ]"
+          @click="preview?.onRowClick($event, row.original)"
         >
           <Checkbox
             v-if="selectable"
@@ -25,18 +31,22 @@
             :src="photoOf(row.original)!"
             alt=""
             loading="lazy"
-            class="hidden size-9 rounded-lg object-cover md:block"
+            class="size-9 rounded-lg object-cover"
           />
           <ItemIcon
             v-else
-            class="hidden md:flex"
             :icon="row.original.entityType?.icon"
             :color="row.original.entityType?.color"
             :low="row.original.needsRestock"
           />
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-x-2">
-              <NuxtLink :to="linkTo(row.original)" class="min-w-0 break-words font-medium hover:underline">
+              <NuxtLink
+                :to="linkTo(row.original)"
+                class="min-w-0 break-words font-medium hover:underline"
+                :data-preview-link="row.id"
+                @click.capture="preview?.onLinkClick($event, row.original)"
+              >
                 {{ row.original.name }}
               </NuxtLink>
               <span
@@ -49,16 +59,17 @@
                 {{ $t("global.archived") }}
               </span>
             </div>
-            <p class="truncate text-sm text-muted-foreground md:hidden">
+            <p class="truncate text-sm text-muted-foreground" :class="{ 'md:hidden': !narrow }">
               {{ whereIs(row.original, section.group?.id) }}
             </p>
+            <ItemTagList :tags="row.original.tags" class="mt-0.5" />
           </div>
-          <span class="hidden truncate text-sm text-muted-foreground md:block">
+          <span v-if="!narrow" class="hidden truncate text-sm text-muted-foreground md:block">
             {{ whereIs(row.original, section.group?.id) }}
           </span>
           <!-- The cell stays, even without any stock to show. -->
-          <div class="justify-self-end md:w-full md:justify-self-start">
-            <ItemStockInline :item="row.original" class="max-md:w-40" />
+          <div class="md:w-full" :class="selectable ? 'max-md:col-start-3' : 'max-md:col-start-2'">
+            <ItemStockInline :item="row.original" class="max-md:mt-1" />
           </div>
           <DropdownAction
             v-if="selectable"
@@ -81,6 +92,7 @@
   import { Checkbox } from "@/components/ui/checkbox";
   import ItemIcon from "~/components/Item/Icon.vue";
   import ItemStockInline from "~/components/Item/StockInline.vue";
+  import ItemTagList from "~/components/Item/TagList.vue";
   import DropdownAction from "./data-table-dropdown.vue";
   import GroupHeading from "./group-heading.vue";
   import { toSections, type ItemGroups } from "./groups";
@@ -90,6 +102,18 @@
 
   const api = useUserApi();
   const { whereIs } = usePlaces();
+  const { isCollapsed, toggle } = useCollapsedGroups();
+
+  // Next to the preview there is less room, so the place moves below the name.
+  const preview = useItemPreview();
+  const narrow = computed(() => !!preview?.active.value);
+  const columns = computed(() => {
+    if (!props.selectable)
+      return "grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[auto_minmax(0,1.6fr)_minmax(0,1fr)_16rem]";
+    return narrow.value
+      ? "grid-cols-[auto_auto_minmax(0,1fr)_12rem_auto]"
+      : "grid-cols-[auto_auto_minmax(0,1fr)] md:grid-cols-[auto_auto_minmax(0,1.6fr)_minmax(0,1fr)_16rem_auto]";
+  });
 
   const sections = computed(() => toSections(props.table.getRowModel().rows, props.groups));
 

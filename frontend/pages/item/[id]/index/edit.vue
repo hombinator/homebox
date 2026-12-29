@@ -16,15 +16,21 @@
   import { useDialog } from "@/components/ui/dialog-provider";
   import { Checkbox } from "@/components/ui/checkbox";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+  import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
   import { Switch } from "@/components/ui/switch";
   import { Label } from "@/components/ui/label";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import FormTextField from "~/components/Form/TextField.vue";
-  import FormTextArea from "~/components/Form/TextArea.vue";
   import MarkdownEditor from "~/components/Form/MarkdownEditor.vue";
-  import FormDatePicker from "~/components/Form/DatePicker.vue";
-  import FormCheckbox from "~/components/Form/Checkbox.vue";
+  import FieldList from "~/components/Item/FieldList.vue";
+  import {
+    hasValues,
+    otherFields,
+    productFields,
+    purchaseFields,
+    soldFields,
+    warrantyFields,
+  } from "~~/lib/item-fields";
   import LocationSelector from "~/components/Location/Selector.vue";
   import ItemStockFields from "~/components/Item/StockFields.vue";
   import ItemSelector from "~/components/Item/Selector.vue";
@@ -46,7 +52,6 @@
 
   const route = useRoute();
   const api = useUserApi();
-  const preferences = useViewPreferences();
 
   const entityTypeStore = useEntityTypeStore();
 
@@ -116,18 +121,6 @@
       }
     }
 
-    let purchasePrice = 0;
-    let soldPrice = 0;
-    if (item.value.purchasePrice) {
-      purchasePrice = item.value.purchasePrice;
-    }
-    if (item.value.soldPrice) {
-      soldPrice = item.value.soldPrice;
-    }
-
-    console.log((item.value.purchasePrice ??= 0));
-    console.log((item.value.soldPrice ??= 0));
-
     const payload: EntityUpdate = {
       ...item.value,
       // A selected parent item is the entity's real parent; otherwise the
@@ -138,9 +131,10 @@
       locationId: parent.value?.id && locationExplicit.value ? location.value?.id || null : null,
       tagIds: item.value.tagIds,
       assetId: item.value.assetId,
-      purchasePrice,
-      soldPrice,
       // An emptied number field holds an empty string.
+      purchasePrice: item.value.purchasePrice || 0,
+      soldPrice: item.value.soldPrice || 0,
+      quantity: item.value.quantity || 0,
       stockMin: item.value.stockMin || 0,
       stockTarget: item.value.stockTarget || 0,
       // Date-only fields stay as YYYY-MM-DD strings — see types.Date on the
@@ -167,144 +161,6 @@
     }
   }
 
-  type NonNullableStringKeys<T> = Extract<keyof T, keyof { [K in keyof T as T[K] extends string ? K : never]: any }>;
-  type NonNullableNumberKeys<T> = Extract<keyof T, keyof { [K in keyof T as T[K] extends number ? K : never]: any }>;
-  type BooleanKeys<T> = Extract<keyof T, keyof { [K in keyof T as T[K] extends boolean ? K : never]: any }>;
-  type DateKeys<T> = Extract<keyof T, keyof { [K in keyof T as T[K] extends Date | string ? K : never]: any }>;
-
-  type TextFormField = {
-    type: "text" | "textarea" | "markdown";
-    label: string;
-    ref: NonNullableStringKeys<EntityOut>;
-    maxLength?: number;
-    minLength?: number;
-  };
-
-  type NumberFormField = {
-    type: "number";
-    label: string;
-    ref: NonNullableNumberKeys<EntityOut> | NonNullableStringKeys<EntityOut>;
-    min?: number;
-  };
-
-  interface BoolFormField {
-    type: "checkbox";
-    label: string;
-    ref: BooleanKeys<EntityOut>;
-  }
-
-  type DateFormField = {
-    type: "date";
-    label: string;
-    ref: DateKeys<EntityOut>;
-  };
-
-  type FormField = TextFormField | BoolFormField | DateFormField | NumberFormField;
-
-  const mainFields: FormField[] = [
-    {
-      type: "text",
-      label: "items.name",
-      ref: "name",
-      maxLength: 255,
-      minLength: 1,
-    },
-    {
-      type: "number",
-      label: "items.quantity",
-      ref: "quantity",
-      min: 0,
-    },
-    {
-      type: "markdown",
-      label: "items.description",
-      ref: "description",
-      maxLength: 1000,
-    },
-    {
-      type: "text",
-      label: "items.serial_number",
-      ref: "serialNumber",
-      maxLength: 255,
-    },
-    {
-      type: "text",
-      label: "items.model_number",
-      ref: "modelNumber",
-      maxLength: 255,
-    },
-    {
-      type: "text",
-      label: "items.manufacturer",
-      ref: "manufacturer",
-      maxLength: 255,
-    },
-    {
-      type: "markdown",
-      label: "items.notes",
-      ref: "notes",
-      maxLength: 1000,
-    },
-    {
-      type: "checkbox",
-      label: "items.insured",
-      ref: "insured",
-    },
-    {
-      type: "checkbox",
-      label: "items.archived",
-      ref: "archived",
-    },
-    {
-      type: "text",
-      label: "items.asset_id",
-      ref: "assetId",
-    },
-  ];
-
-  const purchaseFields: FormField[] = [
-    {
-      type: "text",
-      label: "items.purchased_from",
-      ref: "purchaseFrom",
-      maxLength: 255,
-    },
-    {
-      type: "number",
-      label: "items.purchase_price",
-      ref: "purchasePrice",
-    },
-    {
-      type: "date",
-      label: "items.purchase_date",
-      ref: "purchaseDate",
-    },
-  ];
-
-  const warrantyFields: FormField[] = [
-    {
-      type: "checkbox",
-      label: "items.lifetime_warranty",
-      ref: "lifetimeWarranty",
-    },
-    {
-      type: "date",
-      label: "items.warranty_expires",
-      ref: "warrantyExpires",
-    },
-    {
-      type: "textarea",
-      label: "items.warranty_details",
-      ref: "warrantyDetails",
-      maxLength: 1000,
-    },
-    {
-      type: "checkbox",
-      label: "items.notify_warranty_expiration",
-      ref: "notifyWarrantyExpiration",
-    },
-  ];
-
   const canNotifyWarrantyExpiration = computed(
     () => !!item.value && !item.value.lifetimeWarranty && !!item.value.warrantyExpires
   );
@@ -319,30 +175,18 @@
     }
   });
 
-  const soldFields: FormField[] = [
+  // Rarer things are folded up unless they hold something.
+  const sections = computed(() => [
+    { title: "items.edit.section_product", fields: productFields },
+    { title: "items.purchase_details", fields: purchaseFields },
     {
-      type: "text",
-      label: "items.sold_to",
-      ref: "soldTo",
-      maxLength: 255,
+      title: "items.warranty_details",
+      fields: warrantyFields.filter(
+        field => field.ref !== "notifyWarrantyExpiration" || canNotifyWarrantyExpiration.value
+      ),
     },
-    {
-      type: "number",
-      label: "items.sold_price",
-      ref: "soldPrice",
-    },
-    {
-      type: "date",
-      label: "items.sold_at",
-      ref: "soldDate",
-    },
-    {
-      type: "textarea",
-      label: "items.sold_notes",
-      ref: "soldNotes",
-      maxLength: 1000,
-    },
-  ];
+    { title: "items.sold_details", fields: soldFields },
+  ]);
 
   // - Attachments
   const attDropZone = ref<HTMLDivElement>();
@@ -712,18 +556,7 @@
     </Dialog>
 
     <section class="relative">
-      <div class="sticky top-[calc(var(--header-height)+0.25rem)] z-10 my-4 flex items-center justify-between gap-2">
-        <TooltipProvider :delay-duration="0">
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <Label class="flex cursor-pointer items-center gap-2 backdrop-blur-sm">
-                <Switch v-model="preferences.editorAdvancedView" />
-                {{ $t("items.advanced") }}
-              </Label>
-            </TooltipTrigger>
-            <TooltipContent>{{ $t("items.show_advanced_view_options") }}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+      <div class="sticky top-[calc(var(--header-height)+0.25rem)] z-10 my-4 flex justify-end">
         <Button size="sm" :disabled="saving" @click="saveItem(true)">
           <MdiLoading v-if="saving" class="animate-spin" />
           <MdiContentSaveOutline v-else />
@@ -733,130 +566,23 @@
       <div v-if="!requestPending" class="space-y-6">
         <BaseCard class="overflow-visible">
           <template #title> {{ $t("items.edit_details") }} </template>
-          <div class="mb-6 grid gap-4 border-t px-5 pt-2 md:grid-cols-2">
-            <div class="flex flex-col gap-1">
-              <LocationSelector v-model="location" @update:model-value="onLocationChanged()" />
-              <p v-if="parent?.id && location?.id" class="px-1 text-xs text-muted-foreground">
-                {{ locationExplicit ? $t("items.location_hint_own") : $t("items.location_hint_inherited") }}
-              </p>
+          <div class="flex flex-col gap-5 border-t px-5 py-4">
+            <div class="grid gap-4 md:grid-cols-2">
+              <FormTextField v-model="item.name" :label="$t('items.name')" :max-length="255" :min-length="1" />
+              <div class="flex flex-col gap-1">
+                <LocationSelector
+                  v-model="location"
+                  :label="$t('items.location')"
+                  @update:model-value="onLocationChanged()"
+                />
+                <p v-if="parent?.id && location?.id" class="px-1 text-xs text-muted-foreground">
+                  {{ locationExplicit ? $t("items.location_hint_own") : $t("items.location_hint_inherited") }}
+                </p>
+              </div>
             </div>
-            <ItemSelector
-              v-model="parent"
-              v-model:search="query"
-              :items="results"
-              item-text="name"
-              :label="$t('items.parent_item')"
-              no-results-text="Type to search..."
-              :exclude-items="[item]"
-              :is-loading="isLoading"
-              :trigger-search="triggerSearch"
-              @update:model-value="maybeSyncWithParentLocation()"
-            />
-            <div class="flex flex-col gap-2">
-              <Label for="sync-child-locations" class="px-1">{{ $t("items.sync_child_locations") }}</Label>
-              <Switch
-                id="sync-child-locations"
-                v-model="item.syncChildEntityLocations"
-                @update:model-value="syncChildEntityLocations()"
-              />
-            </div>
+            <ItemStockFields v-model="item" />
             <TagSelector v-model="item.tagIds" :tags="tags" />
-            <div class="flex flex-col gap-1">
-              <Label class="px-1">{{ $t("global.entity_type") }}</Label>
-              <EntitySelector
-                :entity-types="entityTypeStore.allTypes"
-                :selected-entity-type="item.entityType?.id"
-                @entity-type-changed="id => (item.entityType = entityTypeStore.findById(id))"
-              />
-            </div>
-          </div>
-
-          <div class="border-t sm:p-0">
-            <div v-for="field in mainFields" :key="field.ref" class="grid grid-cols-1 sm:divide-y">
-              <div class="border-b px-4 pb-4 pt-2 sm:px-6">
-                <FormTextArea
-                  v-if="field.type === 'textarea'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <MarkdownEditor
-                  v-else-if="field.type === 'markdown'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'text'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  type="text"
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'number'"
-                  v-model.number="item[field.ref]"
-                  type="number"
-                  step="any"
-                  :min="field.min"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormDatePicker
-                  v-else-if="field.type === 'date'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormCheckbox
-                  v-else-if="field.type === 'checkbox'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-              </div>
-            </div>
-          </div>
-        </BaseCard>
-
-        <ItemStockFields v-model="item" />
-
-        <BaseCard v-if="preferences.editorAdvancedView">
-          <template #title> {{ $t("items.custom_fields") }} </template>
-          <div class="space-y-4 divide-y border-t px-5">
-            <div
-              v-for="(field, idx) in item.fields"
-              :key="`field-${idx}`"
-              class="grid grid-cols-2 gap-2 pt-4 md:grid-cols-4"
-            >
-              <!-- <FormSelect v-model:value="field.type" label="Field Type" :items="fieldTypes" value-key="value" /> -->
-              <FormTextField v-model="field.name" :label="$t('global.name')" />
-              <div class="col-span-3 flex items-end">
-                <FormTextField v-model="field.textValue" :label="$t('global.value')" :max-length="500" />
-                <Tooltip>
-                  <TooltipTrigger as-child>
-                    <Button
-                      size="icon"
-                      variant="destructive"
-                      class="ml-2"
-                      :aria-label="$t('global.remove')"
-                      @click="item.fields.splice(idx, 1)"
-                    >
-                      <MdiDelete />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>{{ $t("global.delete") }}</TooltipContent>
-                </Tooltip>
-              </div>
-            </div>
-          </div>
-          <div class="mt-4 flex justify-end px-5 pb-4">
-            <Button size="sm" @click="addField"> {{ $t("global.add") }} </Button>
+            <MarkdownEditor v-model="item.description" :label="$t('items.description')" :max-length="1000" />
           </div>
         </BaseCard>
 
@@ -891,7 +617,7 @@
             </div>
           </div>
 
-          <div class="border-t p-4">
+          <div v-if="item.attachments.length > 0" class="border-t p-4">
             <ul role="list" class="divide-y rounded-md border">
               <li
                 v-for="attachment in item.attachments"
@@ -982,155 +708,89 @@
           </div>
         </Card>
 
-        <Card v-if="preferences.editorAdvancedView" class="overflow-visible shadow-xl">
-          <div class="px-4 py-5 sm:px-6">
-            <h3 class="text-lg font-medium leading-6">{{ $t("items.purchase_details") }}</h3>
-          </div>
-          <div class="border-t sm:p-0">
-            <div v-for="field in purchaseFields" :key="field.ref" class="grid grid-cols-1 sm:divide-y">
-              <div class="border-b px-4 pb-4 pt-2 sm:px-6">
-                <FormTextArea
-                  v-if="field.type === 'textarea'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'text'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'number'"
-                  v-model.number="item[field.ref]"
-                  type="number"
-                  step="any"
-                  :min="field.min"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormDatePicker
-                  v-else-if="field.type === 'date'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormCheckbox
-                  v-else-if="field.type === 'checkbox'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-              </div>
-            </div>
-          </div>
-        </Card>
+        <BaseCard
+          v-for="section in sections"
+          :key="section.title"
+          class="overflow-visible"
+          collapsable
+          :start-collapsed="!hasValues(item, section.fields)"
+        >
+          <template #title> {{ $t(section.title) }} </template>
+          <FieldList v-model="item" :fields="section.fields" />
+        </BaseCard>
 
-        <Card v-if="preferences.editorAdvancedView" class="overflow-visible shadow-xl">
-          <div class="px-4 py-5 sm:px-6">
-            <h3 class="text-lg font-medium leading-6">{{ $t("items.warranty_details") }}</h3>
-          </div>
-          <div class="border-t sm:p-0">
-            <div v-for="field in warrantyFields" :key="field.ref" class="grid grid-cols-1 sm:divide-y">
-              <div
-                v-if="field.ref !== 'notifyWarrantyExpiration' || canNotifyWarrantyExpiration"
-                class="border-b px-4 pb-4 pt-2 sm:px-6"
-              >
-                <FormTextArea
-                  v-if="field.type === 'textarea'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'text'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'number'"
-                  v-model.number="item[field.ref]"
-                  type="number"
-                  step="any"
-                  :min="field.min"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormDatePicker
-                  v-else-if="field.type === 'date'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormCheckbox
-                  v-else-if="field.type === 'checkbox'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
+        <BaseCard collapsable :start-collapsed="item.fields.length === 0">
+          <template #title> {{ $t("items.custom_fields") }} </template>
+          <div class="space-y-4 divide-y border-t px-5">
+            <div
+              v-for="(field, idx) in item.fields"
+              :key="`field-${idx}`"
+              class="grid grid-cols-2 gap-2 pt-4 md:grid-cols-4"
+            >
+              <!-- <FormSelect v-model:value="field.type" label="Field Type" :items="fieldTypes" value-key="value" /> -->
+              <FormTextField v-model="field.name" :label="$t('global.name')" />
+              <div class="col-span-3 flex items-end">
+                <FormTextField v-model="field.textValue" :label="$t('global.value')" :max-length="500" />
+                <Tooltip>
+                  <TooltipTrigger as-child>
+                    <Button
+                      size="icon"
+                      variant="destructive"
+                      class="ml-2"
+                      :aria-label="$t('global.remove')"
+                      @click="item.fields.splice(idx, 1)"
+                    >
+                      <MdiDelete />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{{ $t("global.delete") }}</TooltipContent>
+                </Tooltip>
               </div>
             </div>
           </div>
-        </Card>
+          <div class="mt-4 flex justify-end px-5 pb-4">
+            <Button size="sm" @click="addField"> {{ $t("global.add") }} </Button>
+          </div>
+        </BaseCard>
 
-        <Card v-if="preferences.editorAdvancedView" class="overflow-visible shadow-xl">
-          <div class="px-4 py-5 sm:px-6">
-            <h3 class="text-lg font-medium leading-6">{{ $t("items.sold_details") }}</h3>
-          </div>
-          <div class="border-t sm:p-0">
-            <div v-for="field in soldFields" :key="field.ref" class="grid grid-cols-1 sm:divide-y">
-              <div class="border-b px-4 pb-4 pt-2 sm:px-6">
-                <FormTextArea
-                  v-if="field.type === 'textarea'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'text'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'number'"
-                  v-model.number="item[field.ref]"
-                  type="number"
-                  step="any"
-                  :min="field.min"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormDatePicker
-                  v-else-if="field.type === 'date'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormCheckbox
-                  v-else-if="field.type === 'checkbox'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-              </div>
+        <BaseCard
+          class="overflow-visible"
+          collapsable
+          :start-collapsed="!parent?.id && !item.syncChildEntityLocations && !hasValues(item, otherFields)"
+        >
+          <template #title> {{ $t("items.edit.section_other") }} </template>
+          <div class="grid gap-4 border-t px-5 py-4 md:grid-cols-2">
+            <ItemSelector
+              v-model="parent"
+              v-model:search="query"
+              :items="results"
+              item-text="name"
+              :label="$t('items.parent_item')"
+              :no-results-text="$t('components.entity.create_modal.item_selector_no_results_text')"
+              :exclude-items="[item]"
+              :is-loading="isLoading"
+              :trigger-search="triggerSearch"
+              @update:model-value="maybeSyncWithParentLocation()"
+            />
+            <div class="flex flex-col gap-1">
+              <Label class="px-1">{{ $t("global.entity_type") }}</Label>
+              <EntitySelector
+                :entity-types="entityTypeStore.allTypes"
+                :selected-entity-type="item.entityType?.id"
+                @entity-type-changed="id => (item.entityType = entityTypeStore.findById(id))"
+              />
+            </div>
+            <div class="flex items-center gap-3 md:col-span-2">
+              <Switch
+                id="sync-child-locations"
+                v-model="item.syncChildEntityLocations"
+                @update:model-value="syncChildEntityLocations()"
+              />
+              <Label for="sync-child-locations">{{ $t("items.sync_child_locations") }}</Label>
             </div>
           </div>
-        </Card>
+          <FieldList v-model="item" :fields="otherFields" />
+        </BaseCard>
       </div>
     </section>
   </div>

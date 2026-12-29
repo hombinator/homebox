@@ -96,6 +96,7 @@ type (
 	}
 
 	EntityCreate struct {
+		EntityCreateDetails
 		ImportRef    string    `json:"-"`
 		ParentID     uuid.UUID `json:"parentId"     extensions:"x-nullable"`
 		Name         string    `json:"name"         validate:"required,min=1,max=255"`
@@ -1434,6 +1435,8 @@ func (r *EntityRepository) Create(ctx context.Context, gid uuid.UUID, data Entit
 		SetGroupID(gid).
 		SetAssetID(int64(data.AssetID))
 
+	applyCreateDetails(q, data.EntityCreateDetails)
+
 	if parentID != uuid.Nil {
 		q.SetParentID(parentID)
 	}
@@ -1497,6 +1500,7 @@ func (r *EntityRepository) Create(ctx context.Context, gid uuid.UUID, data Entit
 
 // EntityCreateFromTemplate contains all data needed to create an entity from a template.
 type EntityCreateFromTemplate struct {
+	EntityCreateDetails
 	Name             string
 	Description      string
 	Manufacturer     string
@@ -1604,6 +1608,8 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 		SetModelNumber(data.ModelNumber).
 		SetLifetimeWarranty(data.LifetimeWarranty).
 		SetWarrantyDetails(data.WarrantyDetails)
+
+	applyCreateDetails(entityBuilder, data.EntityCreateDetails)
 
 	if templateParentID != uuid.Nil {
 		entityBuilder.SetParentID(templateParentID)

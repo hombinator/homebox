@@ -6348,8 +6348,57 @@ const docTemplate = `{
                     "type": "string",
                     "x-nullable": true
                 },
+                "purchaseDate": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "purchaseFrom": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "purchasePrice": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "quantity": {
                     "type": "number"
+                },
+                "stockLevel": {
+                    "description": "StockLevel is how full the opened unit is, in percent.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMin": {
+                    "description": "StockMin is the number of units left at which to restock. With \"level\"\nit counts the unopened ones.",
+                    "type": "number",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMode": {
+                    "description": "StockMode is \"none\", \"count\" for plain units, or \"level\" for units that\nare opened and used up one after the other.",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "count",
+                        "level"
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockTarget": {
+                    "description": "StockTarget is the number of units after restocking, 0 if unset.",
+                    "type": "number",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "tagIds": {
                     "description": "Edges",
@@ -6357,6 +6406,11 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "warrantyExpires": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },
@@ -8714,14 +8768,68 @@ const docTemplate = `{
                 "parentId": {
                     "type": "string"
                 },
+                "purchaseDate": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "purchaseFrom": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "purchasePrice": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "quantity": {
                     "type": "number"
+                },
+                "stockLevel": {
+                    "description": "StockLevel is how full the opened unit is, in percent.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMin": {
+                    "description": "StockMin is the number of units left at which to restock. With \"level\"\nit counts the unopened ones.",
+                    "type": "number",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockMode": {
+                    "description": "StockMode is \"none\", \"count\" for plain units, or \"level\" for units that\nare opened and used up one after the other.",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "count",
+                        "level"
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "stockTarget": {
+                    "description": "StockTarget is the number of units after restocking, 0 if unset.",
+                    "type": "number",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "tagIds": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
+                },
+                "warrantyExpires": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },

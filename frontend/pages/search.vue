@@ -7,14 +7,24 @@
   import { useLocationStore } from "~~/stores/locations";
   import MdiLoading from "~icons/mdi/loading";
   import MdiClose from "~icons/mdi/close";
+  import MdiFilter from "~icons/mdi/filter-variant";
+  import MdiSort from "~icons/mdi/sort";
   import MdiMagnify from "~icons/mdi/magnify";
   import MdiDelete from "~icons/mdi/delete";
   import { Button } from "@/components/ui/button";
-  import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+  import { Card } from "@/components/ui/card";
+  import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+  } from "@/components/ui/dropdown-menu";
   import { Checkbox } from "@/components/ui/checkbox";
   import { Label } from "@/components/ui/label";
   import { Switch } from "@/components/ui/switch";
-  import { Separator } from "@/components/ui/separator";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
   import BaseContainer from "@/components/Base/Container.vue";
   import SearchFilter from "~/components/Search/Filter.vue";
@@ -22,6 +32,7 @@
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import LocationContainerCard from "~/components/Location/ContainerCard.vue";
   import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
+  import ItemPreview from "~/components/Item/Preview.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
   import type { ItemGroup, ItemGroups } from "~/components/Item/View/table/groups";
   import type { LocationQueryRaw } from "vue-router";
@@ -112,7 +123,26 @@
 
   const preferences = useViewPreferences();
   const { roomOf } = usePlaces();
-  const grouped = computed(() => preferences.value.groupByLocation && preferences.value.itemView !== "table");
+  const { active: previewed, close: closePreview, onKeydown } = provideItemPreview();
+
+  const SORT_FIELDS = [
+    { id: "name", label: "items.name" },
+    { id: "createdAt", label: "items.created_at" },
+    { id: "updatedAt", label: "items.updated_at" },
+    { id: "assetId", label: "items.asset_id" },
+    { id: "purchasePrice", label: "items.purchase_price" },
+    { id: "location", label: "items.location" },
+    { id: "quantity", label: "items.quantity" },
+    { id: "insured", label: "items.insured" },
+    { id: "archived", label: "items.archived" },
+  ];
+  const sortLabel = computed(() => t(SORT_FIELDS.find(field => field.id === orderBy.value)?.label ?? "items.name"));
+
+  // What is newest shows only in one list, not room by room.
+  const canGroup = computed(
+    () => preferences.value.itemView !== "table" && !["createdAt", "updatedAt"].includes(orderBy.value)
+  );
+  const grouped = computed(() => preferences.value.groupByLocation && canGroup.value);
   const groups = ref<ItemGroups>();
   const pageSize = computed(() => preferences.value.itemsPerPage);
 
@@ -289,6 +319,7 @@
 
   watch(orderBy, (newV, oldV) => {
     if (newV !== oldV) {
+      page.value = 1;
       search();
     }
   });
@@ -503,23 +534,59 @@
   // Locations can be moved, copied or deleted right from their cards.
   onServerEvent(ServerEvent.EntityMutation, () => {
     void search();
+    void countQuickFilters();
   });
+
+  // Quick filters: one tap for what is asked for most, on top of any other filter.
+  type QuickFilter = "restock" | "newest" | "without_photo";
+  const QUICK_FILTERS: QuickFilter[] = ["restock", "newest", "without_photo"];
+  const isNewestFirst = computed(() => orderBy.value === "createdAt" && orderDirection.value === "desc");
+  const quickFilter = computed<QuickFilter | null>(() => {
+    if (needsRestock.value) return "restock";
+    if (onlyWithoutPhoto.value) return "without_photo";
+    return isNewestFirst.value ? "newest" : null;
+  });
+
+  function setQuickFilter(filter: QuickFilter | null) {
+    const next = quickFilter.value === filter ? null : filter;
+    needsRestock.value = next === "restock";
+    onlyWithoutPhoto.value = next === "without_photo";
+    if (next === "newest") {
+      orderBy.value = "createdAt";
+      orderDirection.value = "desc";
+    } else if (isNewestFirst.value) {
+      orderBy.value = "name";
+      orderDirection.value = "asc";
+    }
+    page.value = 1;
+  }
+
+  const quickCounts = ref<Partial<Record<QuickFilter, number>>>({});
+  async function countQuickFilters() {
+    const count = (filter: { needsRestock?: boolean; onlyWithoutPhoto?: boolean }) =>
+      api.items
+        .getAll({ ...filter, page: 1, pageSize: 1 })
+        .then(({ data, error }) => (error ? undefined : data.total))
+        .catch(() => undefined);
+    const [restock, withoutPhoto] = await Promise.all([
+      count({ needsRestock: true }),
+      count({ onlyWithoutPhoto: true }),
+    ]);
+    quickCounts.value = { restock, without_photo: withoutPhoto };
+  }
+  onMounted(countQuickFilters);
+
+  const filtersOpen = ref(false);
 
   const filterCount = computed(
     () =>
-      [includeArchived, negateTags, matchAllTags, onlyWithoutPhoto, onlyWithPhoto].filter(filter => filter.value)
-        .length +
+      [includeArchived, onlyWithPhoto].filter(filter => filter.value).length +
+      selectedLocations.value.length +
+      selectedTags.value.length +
       selectedEntityTypes.value.length +
       fieldTuples.value.filter(([name, value]) => name && value).length
   );
-  const isFiltered = computed(
-    () =>
-      filterCount.value > 0 ||
-      !!query.value ||
-      needsRestock.value ||
-      selectedLocations.value.length > 0 ||
-      selectedTags.value.length > 0
-  );
+  const isFiltered = computed(() => filterCount.value > 0 || !!query.value || quickFilter.value !== null);
 
   function clearFilters() {
     query.value = "";
@@ -533,6 +600,10 @@
       needsRestock,
     ]) {
       filter.value = false;
+    }
+    if (isNewestFirst.value) {
+      orderBy.value = "name";
+      orderDirection.value = "asc";
     }
     fieldTuples.value = [];
     selectedLocations.value = [];
@@ -585,6 +656,24 @@
     }
   }
 
+  /** The address of this page tells what is searched for, in any order. */
+  const searchKey = (searched: Record<string, unknown>) =>
+    JSON.stringify(
+      Object.entries(searched)
+        .filter(([key, value]) => key !== "page" && value !== undefined)
+        .sort(([a], [b]) => a.localeCompare(b))
+    );
+  const activeSavedSearch = computed(() => {
+    const current = searchKey(route.query);
+    return preferences.value.savedSearches.find(saved => {
+      try {
+        return searchKey(JSON.parse(saved.query)) === current;
+      } catch {
+        return false;
+      }
+    })?.id;
+  });
+
   async function applySavedSearch(id: string) {
     const savedSearch = preferences.value.savedSearches.find(s => s.id === id);
 
@@ -593,51 +682,160 @@
     await router.push({ query: queryObj });
     window.location.reload();
   }
+
+  const CHIP = "h-8 max-w-full bg-accent text-accent-foreground";
 </script>
 
 <template>
   <BaseContainer>
-    <ItemViewSelectable
-      as="h1"
-      :title="$t('global.items')"
-      :items="items"
-      :location-flat-tree="locationFlatTree"
-      :pagination="pagination"
-      :groups="groups"
-      :hide-items="!searched || (items.length === 0 && foundLocations.length > 0)"
-      disable-sort
-      @refresh="async () => search()"
-    >
-      <template #filters>
-        <Button v-if="query" size="sm" variant="secondary" class="h-9 max-w-full" @click="query = ''">
-          <MdiMagnify class="shrink-0" aria-hidden="true" />
-          <span class="truncate">{{ query }}</span>
-          <MdiClose class="shrink-0" aria-hidden="true" />
-          <span class="sr-only">{{ $t("global.remove") }}</span>
-        </Button>
-        <SearchFilter v-model="selectedLocations" :label="$t('global.locations')" :options="locationFlatTree" />
-        <SearchFilter v-model="selectedTags" :label="$t('global.tags')" :options="tags" />
-        <Button
-          size="sm"
-          class="h-9"
-          :variant="needsRestock ? 'secondary' : 'outline'"
-          :aria-pressed="needsRestock"
-          @click="needsRestock = !needsRestock"
-        >
-          {{ $t("items.stock.restock") }}
-        </Button>
-        <Popover>
-          <PopoverTrigger as-child>
-            <Button size="sm" variant="outline" class="h-9">
-              {{ $t("items.more_filters") }} {{ filterCount > 0 ? `(${filterCount})` : "" }}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            class="z-40 flex max-h-[min(36rem,var(--reka-popover-content-available-height))] w-80 flex-col gap-3 overflow-y-auto"
+    <div class="grid items-start gap-4" :class="{ 'grid-cols-[minmax(0,1fr)_21rem]': previewed }" @keydown="onKeydown">
+      <ItemViewSelectable
+        as="h1"
+        class="min-w-0"
+        :title="$t('global.items')"
+        :items="items"
+        :location-flat-tree="locationFlatTree"
+        :pagination="pagination"
+        :groups="groups"
+        :hide-items="!searched || (items.length === 0 && foundLocations.length > 0)"
+        disable-sort
+        @refresh="async () => search()"
+      >
+        <template #controls>
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button size="sm" variant="outline" class="h-9 max-sm:w-9 max-sm:px-0">
+                <MdiSort aria-hidden="true" />
+                <span class="sr-only">{{ $t("items.sorting") }}:</span>
+                <span class="max-sm:sr-only">{{ sortLabel }}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuCheckboxItem v-model="preferences.groupByLocation" :disabled="!canGroup">
+                {{ $t("items.group_by_location") }}
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup v-model="orderBy">
+                <DropdownMenuRadioItem v-for="field in SORT_FIELDS" :key="field.id" :value="field.id">
+                  {{ $t(field.label) }}
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup v-model="orderDirection">
+                <DropdownMenuRadioItem value="asc">{{ $t("items.asc") }}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="desc">{{ $t("items.desc") }}</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </template>
+
+        <template #filters>
+          <!-- On a phone the row scrolls sideways, up to the edges of the screen. -->
+          <div
+            class="-mx-4 mb-3 flex items-center gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+            role="group"
+            :aria-label="$t('items.filters')"
           >
-            <fieldset class="flex flex-col gap-1">
-              <legend class="mb-1 font-medium">{{ $t("global.entity_types") }}</legend>
-              <Label v-for="type in entityTypes" :key="type.id" class="flex min-h-8 cursor-pointer items-center gap-3">
+            <Button
+              size="sm"
+              class="h-9 shrink-0"
+              :variant="isFiltered ? 'outline' : 'secondary'"
+              :aria-pressed="!isFiltered"
+              @click="clearFilters"
+            >
+              {{ $t("items.all") }}
+            </Button>
+            <Button
+              v-for="filter in QUICK_FILTERS"
+              :key="filter"
+              size="sm"
+              class="h-9 shrink-0"
+              :variant="quickFilter === filter ? 'secondary' : 'outline'"
+              :aria-pressed="quickFilter === filter"
+              @click="setQuickFilter(filter)"
+            >
+              {{ $t(`items.quick.${filter}`) }}
+              <span v-if="quickCounts[filter]" class="font-normal opacity-70">{{ quickCounts[filter] }}</span>
+            </Button>
+            <Button
+              v-for="saved in preferences.savedSearches"
+              :key="saved.id"
+              size="sm"
+              class="h-9 max-w-48 shrink-0"
+              :variant="activeSavedSearch === saved.id ? 'secondary' : 'outline'"
+              :aria-pressed="activeSavedSearch === saved.id"
+              @click="applySavedSearch(saved.id)"
+            >
+              <span class="truncate">{{ saved.name }}</span>
+            </Button>
+            <Button
+              size="sm"
+              class="h-9 shrink-0"
+              :variant="filterCount > 0 ? 'secondary' : 'outline'"
+              :aria-expanded="filtersOpen"
+              aria-controls="item-filters"
+              @click="filtersOpen = !filtersOpen"
+            >
+              <MdiFilter aria-hidden="true" />
+              {{ $t("items.filter") }} {{ filterCount > 0 ? `(${filterCount})` : "" }}
+            </Button>
+            <MdiLoading v-if="loading" class="size-5 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" />
+          </div>
+
+          <div
+            v-if="query || selectedLocations.length > 0 || selectedTags.length > 0"
+            class="mb-3 flex flex-wrap items-center gap-2"
+          >
+            <Button v-if="query" size="sm" variant="ghost" :class="CHIP" @click="query = ''">
+              <MdiMagnify class="shrink-0" aria-hidden="true" />
+              <span class="truncate">{{ query }}</span>
+              <MdiClose class="shrink-0" aria-hidden="true" />
+              <span class="sr-only">{{ $t("global.remove") }}</span>
+            </Button>
+            <Button
+              v-for="place in selectedLocations"
+              :key="place.id"
+              size="sm"
+              variant="ghost"
+              :class="CHIP"
+              @click="selectedLocations = selectedLocations.filter(other => other.id !== place.id)"
+            >
+              <span class="truncate">{{ place.name }}</span>
+              <MdiClose class="shrink-0" aria-hidden="true" />
+              <span class="sr-only">{{ $t("global.remove") }}</span>
+            </Button>
+            <Button
+              v-for="tag in selectedTags"
+              :key="tag.id"
+              size="sm"
+              variant="ghost"
+              :class="CHIP"
+              @click="selectedTags = selectedTags.filter(other => other.id !== tag.id)"
+            >
+              <span class="truncate">{{ tag.name }}</span>
+              <MdiClose class="shrink-0" aria-hidden="true" />
+              <span class="sr-only">{{ $t("global.remove") }}</span>
+            </Button>
+          </div>
+
+          <Card v-if="filtersOpen" id="item-filters" class="mb-3 flex flex-col gap-4 p-4 text-sm sm:px-5">
+            <div class="flex flex-wrap items-center gap-2">
+              <SearchFilter v-model="selectedLocations" :label="$t('global.locations')" :options="locationFlatTree" />
+              <SearchFilter v-model="selectedTags" :label="$t('global.tags')" :options="tags" />
+              <template v-if="selectedTags.length > 0">
+                <Label class="flex min-h-9 cursor-pointer items-center gap-2">
+                  <Switch v-model="matchAllTags" />
+                  {{ $t("items.match_all_tags") }}
+                </Label>
+                <Label class="flex min-h-9 cursor-pointer items-center gap-2">
+                  <Switch v-model="negateTags" />
+                  {{ $t("items.negate_tags") }}
+                </Label>
+              </template>
+            </div>
+            <fieldset v-if="entityTypes.length > 1" class="flex flex-wrap items-center gap-x-5 gap-y-1">
+              <legend class="sr-only">{{ $t("global.entity_types") }}</legend>
+              <Label v-for="type in entityTypes" :key="type.id" class="flex min-h-9 cursor-pointer items-center gap-2">
                 <Checkbox
                   :model-value="selectedEntityTypes.some(selected => selected.id === type.id)"
                   @update:model-value="toggleType(type, $event === true)"
@@ -645,197 +843,131 @@
                 {{ type.name }}
               </Label>
             </fieldset>
-            <Separator />
-            <div class="flex flex-col">
-              <Label class="flex min-h-8 cursor-pointer items-center gap-3">
-                <Switch v-model="includeArchived" class="shrink-0" />
-                <span> {{ $t("items.include_archive") }} </span>
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+              <Label class="flex min-h-9 cursor-pointer items-center gap-2">
+                <Switch v-model="onlyWithPhoto" />
+                {{ $t("items.only_with_photo") }}
               </Label>
-              <Label class="flex min-h-8 cursor-pointer items-center gap-3">
-                <Switch v-model="fieldSelector" class="shrink-0" />
-                <span> {{ $t("items.field_selector") }} </span>
+              <Label class="flex min-h-9 cursor-pointer items-center gap-2">
+                <Switch v-model="includeArchived" />
+                {{ $t("items.include_archive") }}
               </Label>
-              <Label class="flex min-h-8 cursor-pointer items-center gap-3">
-                <Switch v-model="negateTags" class="shrink-0" />
-                <span> {{ $t("items.negate_tags") }} </span>
-              </Label>
-              <Label class="flex min-h-8 cursor-pointer items-center gap-3">
-                <Switch v-model="matchAllTags" class="shrink-0" />
-                <span> {{ $t("items.match_all_tags") }} </span>
-              </Label>
-              <Label class="flex min-h-8 cursor-pointer items-center gap-3">
-                <Switch v-model="onlyWithoutPhoto" class="shrink-0" />
-                <span> {{ $t("items.only_without_photo") }} </span>
-              </Label>
-              <Label class="flex min-h-8 cursor-pointer items-center gap-3">
-                <Switch v-model="onlyWithPhoto" class="shrink-0" />
-                <span> {{ $t("items.only_with_photo") }} </span>
+              <Label class="flex min-h-9 cursor-pointer items-center gap-2">
+                <Switch v-model="fieldSelector" />
+                {{ $t("items.field_selector") }}
               </Label>
             </div>
-            <Separator />
-            <div class="flex flex-col gap-2">
-              <p class="font-medium">{{ $t("items.sorting") }}</p>
-              <Select v-model="orderBy">
-                <SelectTrigger :aria-label="$t('items.order_by')">
-                  <SelectValue :placeholder="$t('items.order_by')" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="name"> {{ $t("items.name") }} </SelectItem>
-                  <SelectItem value="createdAt"> {{ $t("items.created_at") }} </SelectItem>
-                  <SelectItem value="updatedAt"> {{ $t("items.updated_at") }} </SelectItem>
-                  <SelectItem value="assetId"> {{ $t("items.asset_id") }} </SelectItem>
-                  <SelectItem value="purchasePrice"> {{ $t("items.purchase_price") }} </SelectItem>
-                  <SelectItem value="location"> {{ $t("items.location") }} </SelectItem>
-                  <SelectItem value="quantity"> {{ $t("items.quantity") }} </SelectItem>
-                  <SelectItem value="insured"> {{ $t("items.insured") }} </SelectItem>
-                  <SelectItem value="archived"> {{ $t("items.archived") }} </SelectItem>
-                </SelectContent>
-              </Select>
-              <Select v-model="orderDirection">
-                <SelectTrigger :aria-label="$t('items.order_direction')">
-                  <SelectValue :placeholder="$t('items.order_direction')" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="asc"> {{ $t("items.asc") }} </SelectItem>
-                  <SelectItem value="desc"> {{ $t("items.desc") }} </SelectItem>
-                </SelectContent>
-              </Select>
+            <div class="flex flex-wrap items-center gap-2 border-t pt-4">
+              <Input
+                v-model="savedSearchName"
+                class="h-9 max-w-60"
+                :aria-label="$t('items.saved_search_name')"
+                :placeholder="$t('items.saved_search_name')"
+                @keydown.enter="saveCurrentSearch"
+              />
+              <Button size="sm" variant="outline" class="h-9" @click="saveCurrentSearch">{{
+                $t("global.save")
+              }}</Button>
+              <Button
+                v-for="saved in preferences.savedSearches"
+                :key="saved.id"
+                size="sm"
+                variant="ghost"
+                class="h-9 max-w-60"
+                :aria-label="$t('global.delete_named', { name: saved.name })"
+                @click="deleteSavedSearch(saved.id)"
+              >
+                <span class="truncate">{{ saved.name }}</span>
+                <MdiDelete class="shrink-0" aria-hidden="true" />
+              </Button>
             </div>
-            <Separator />
-            <div>
-              <p class="font-medium">{{ $t("items.saved_searches") }}</p>
-              <div class="mt-2 flex flex-col gap-1">
-                <div v-for="saved in preferences.savedSearches" :key="saved.id" class="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    class="h-9 grow justify-start truncate"
-                    @click="applySavedSearch(saved.id)"
-                  >
-                    {{ saved.name }}
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="icon"
-                    :aria-label="$t('global.delete_named', { name: saved.name })"
-                    @click="deleteSavedSearch(saved.id)"
-                  >
-                    <MdiDelete />
-                  </Button>
-                </div>
-                <p v-if="preferences.savedSearches.length === 0" class="text-sm text-muted-foreground">
-                  {{ $t("items.no_saved_searches") }}
-                </p>
-              </div>
-              <Separator class="my-2" />
-              <div class="flex items-center gap-2">
-                <Input
-                  v-model="savedSearchName"
-                  :placeholder="$t('items.saved_search_name')"
-                  @keydown.enter="saveCurrentSearch"
-                />
-                <Button class="h-10" @click="saveCurrentSearch"> {{ $t("global.save") }} </Button>
-              </div>
-            </div>
-            <Separator />
-            <details class="text-sm">
+            <details>
               <summary class="cursor-pointer font-medium">{{ $t("items.tips") }}</summary>
               <ul class="mt-1 list-disc space-y-1 pl-5">
                 <li v-for="tip in 4" :key="tip">{{ $t(`items.tip_${tip}`) }}</li>
               </ul>
             </details>
-          </PopoverContent>
-        </Popover>
-        <Button v-if="isFiltered" size="sm" variant="ghost" class="h-9" @click="clearFilters">
-          {{ $t("items.clear_filters") }}
-        </Button>
-        <MdiLoading v-if="loading" class="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
-      </template>
+          </Card>
+        </template>
 
-      <template #controls="{ view }">
-        <Button
-          v-if="view !== 'table'"
-          size="sm"
-          class="hidden h-9 sm:inline-flex"
-          :variant="preferences.groupByLocation ? 'secondary' : 'outline'"
-          :aria-pressed="preferences.groupByLocation"
-          @click="preferences.groupByLocation = !preferences.groupByLocation"
-        >
-          {{ $t("items.group_by_location") }}
-        </Button>
-      </template>
-
-      <template #notice>
-        <p v-if="byAssetId" class="pb-3 text-sm">{{ $t("items.query_id", { id: parsedAssetId }) }}</p>
-        <div v-if="fieldSelector" class="flex flex-col gap-2 pb-2">
-          <p>{{ $t("items.custom_fields") }}</p>
-          <div v-for="(f, idx) in fieldTuples" :key="idx" class="flex flex-wrap gap-2">
-            <div class="flex w-full flex-col gap-1 md:w-auto md:grow">
-              <Label> {{ $t("items.field") }} </Label>
-              <Select v-model="fieldTuples[idx]![0]" @update:model-value="fetchValues(f[0])">
-                <SelectTrigger :aria-label="$t('items.field')">
-                  <SelectValue :placeholder="$t('items.select_field')" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="field in allFields" :key="field" :value="field"> {{ field }} </SelectItem>
-                </SelectContent>
-              </Select>
+        <template #notice>
+          <p v-if="byAssetId" class="pb-3 text-sm">{{ $t("items.query_id", { id: parsedAssetId }) }}</p>
+          <div v-if="fieldSelector" class="flex flex-col gap-2 pb-2">
+            <p>{{ $t("items.custom_fields") }}</p>
+            <div v-for="(f, idx) in fieldTuples" :key="idx" class="flex flex-wrap gap-2">
+              <div class="flex w-full flex-col gap-1 md:w-auto md:grow">
+                <Label> {{ $t("items.field") }} </Label>
+                <Select v-model="fieldTuples[idx]![0]" @update:model-value="fetchValues(f[0])">
+                  <SelectTrigger :aria-label="$t('items.field')">
+                    <SelectValue :placeholder="$t('items.select_field')" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem v-for="field in allFields" :key="field" :value="field"> {{ field }} </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div class="flex w-full flex-col gap-1 md:w-auto md:grow">
+                <Label> {{ $t("items.field_value") }} </Label>
+                <Select v-model="fieldTuples[idx]![1]">
+                  <SelectTrigger :aria-label="$t('items.field_value')">
+                    <SelectValue :placeholder="$t('items.select_value')" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem v-for="value in fieldValuesCache[f[0]]" :key="value" :value="value">
+                      {{ value }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button
+                variant="destructive"
+                type="button"
+                size="icon"
+                class="my-auto"
+                :aria-label="$t('items.remove_field_filter', { name: f[0] || idx + 1 })"
+                @click="fieldTuples.splice(idx, 1)"
+              >
+                <MdiDelete />
+              </Button>
             </div>
-            <div class="flex w-full flex-col gap-1 md:w-auto md:grow">
-              <Label> {{ $t("items.field_value") }} </Label>
-              <Select v-model="fieldTuples[idx]![1]">
-                <SelectTrigger :aria-label="$t('items.field_value')">
-                  <SelectValue :placeholder="$t('items.select_value')" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="value in fieldValuesCache[f[0]]" :key="value" :value="value">
-                    {{ value }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button
-              variant="destructive"
-              type="button"
-              size="icon"
-              class="my-auto"
-              :aria-label="$t('items.remove_field_filter', { name: f[0] || idx + 1 })"
-              @click="fieldTuples.splice(idx, 1)"
-            >
-              <MdiDelete />
+            <Button type="button" size="sm" class="mt-2" @click="() => fieldTuples.push(['', ''])">
+              {{ $t("items.add") }}
             </Button>
           </div>
-          <Button type="button" size="sm" class="mt-2" @click="() => fieldTuples.push(['', ''])">
-            {{ $t("items.add") }}
-          </Button>
-        </div>
 
-        <section v-if="foundLocations.length > 0" class="mb-6 mt-2">
-          <BaseSectionHeader>
-            <span class="flex items-center gap-2">
-              {{ $t("items.locations_found") }}
-              <Badge>{{ totalLocations }}</Badge>
-            </span>
-          </BaseSectionHeader>
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            <LocationContainerCard
-              v-for="location in foundLocations"
-              :key="location.id"
-              :container="location"
-              :contents="locationContents.get(location.id) ?? []"
-              show-parent
-            />
-          </div>
-          <Button
-            v-if="totalLocations > foundLocations.length"
-            class="mt-2"
-            variant="outline"
-            @click="showMoreLocations"
-          >
-            {{ $t("items.show_all_locations", { count: totalLocations }) }}
-          </Button>
-        </section>
-      </template>
-    </ItemViewSelectable>
+          <section v-if="foundLocations.length > 0" class="mb-6 mt-2">
+            <BaseSectionHeader>
+              <span class="flex items-center gap-2">
+                {{ $t("items.locations_found") }}
+                <Badge>{{ totalLocations }}</Badge>
+              </span>
+            </BaseSectionHeader>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              <LocationContainerCard
+                v-for="location in foundLocations"
+                :key="location.id"
+                :container="location"
+                :contents="locationContents.get(location.id) ?? []"
+                show-parent
+              />
+            </div>
+            <Button
+              v-if="totalLocations > foundLocations.length"
+              class="mt-2"
+              variant="outline"
+              @click="showMoreLocations"
+            >
+              {{ $t("items.show_all_locations", { count: totalLocations }) }}
+            </Button>
+          </section>
+        </template>
+      </ItemViewSelectable>
+      <aside
+        v-if="previewed"
+        class="sticky top-[calc(var(--header-height)+1rem)] max-h-[calc(100dvh-var(--header-height)-2rem)] overflow-y-auto"
+      >
+        <ItemPreview :item="previewed" @close="closePreview" />
+      </aside>
+    </div>
   </BaseContainer>
 </template>

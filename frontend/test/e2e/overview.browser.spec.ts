@@ -95,10 +95,10 @@ test.describe("finding and overview", () => {
     // The page size belongs to the user, so later tests would see it too.
     const settings = await entities.settings();
     await page.goto(`/search?q=${name}`);
-    await page.getByRole("button", { name: "Table settings" }).click();
+    await page.getByRole("button", { name: "View settings" }).click();
     await page.getByRole("combobox", { name: "Rows per page" }).click();
     await page.getByRole("option", { name: "12", exact: true }).click();
-    await page.getByRole("dialog", { name: "Table settings" }).getByRole("button", { name: "Close" }).click();
+    await page.getByRole("dialog", { name: "View settings" }).getByRole("button", { name: "Close" }).click();
 
     const links = page.getByRole("main").getByRole("link", { name: /^(Nail|Bolt) \d/ });
     await expect(links).toHaveCount(12);

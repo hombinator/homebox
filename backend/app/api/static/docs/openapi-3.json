@@ -6661,8 +6661,57 @@
                         "type": "string",
                         "nullable": true
                     },
+                    "purchaseDate": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "purchaseFrom": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "purchasePrice": {
+                        "type": "number",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "quantity": {
                         "type": "number"
+                    },
+                    "stockLevel": {
+                        "description": "StockLevel is how full the opened unit is, in percent.",
+                        "type": "integer",
+                        "maximum": 100,
+                        "minimum": 0,
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "stockMin": {
+                        "description": "StockMin is the number of units left at which to restock. With \"level\"\nit counts the unopened ones.",
+                        "type": "number",
+                        "minimum": 0,
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "stockMode": {
+                        "description": "StockMode is \"none\", \"count\" for plain units, or \"level\" for units that\nare opened and used up one after the other.",
+                        "type": "string",
+                        "enum": [
+                            "none",
+                            "count",
+                            "level"
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "stockTarget": {
+                        "description": "StockTarget is the number of units after restocking, 0 if unset.",
+                        "type": "number",
+                        "minimum": 0,
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "tagIds": {
                         "description": "Edges",
@@ -6670,6 +6719,11 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "warrantyExpires": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
                     }
                 }
             },
@@ -9027,14 +9081,68 @@
                     "parentId": {
                         "type": "string"
                     },
+                    "purchaseDate": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "purchaseFrom": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "purchasePrice": {
+                        "type": "number",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "quantity": {
                         "type": "number"
+                    },
+                    "stockLevel": {
+                        "description": "StockLevel is how full the opened unit is, in percent.",
+                        "type": "integer",
+                        "maximum": 100,
+                        "minimum": 0,
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "stockMin": {
+                        "description": "StockMin is the number of units left at which to restock. With \"level\"\nit counts the unopened ones.",
+                        "type": "number",
+                        "minimum": 0,
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "stockMode": {
+                        "description": "StockMode is \"none\", \"count\" for plain units, or \"level\" for units that\nare opened and used up one after the other.",
+                        "type": "string",
+                        "enum": [
+                            "none",
+                            "count",
+                            "level"
+                        ],
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "stockTarget": {
+                        "description": "StockTarget is the number of units after restocking, 0 if unset.",
+                        "type": "number",
+                        "minimum": 0,
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "tagIds": {
                         "type": "array",
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "warrantyExpires": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
                     }
                 }
             },

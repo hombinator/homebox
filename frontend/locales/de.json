@@ -1,4 +1,38 @@
 {
+    "capture": {
+        "add_there": "Dort +{count}",
+        "add_to": "{count} zu {name} hinzufügen",
+        "added": "{count} dazugelegt",
+        "barcode": "Barcode",
+        "exists": "Gibt es schon: {name}",
+        "kind": {
+            "count": "Anzahl",
+            "count_hint": "Dinge, von denen du mehrere hast, z. B. Kabel, Batterien oder Eier.",
+            "label": "Was ist es?",
+            "level": "Füllstand",
+            "level_hint": "Dinge, die du öffnest und aufbrauchst, z. B. Leim oder Spray.",
+            "none": "Einzelstück",
+            "none_hint": "Dinge, die bleiben, z. B. Leiter oder Bohrmaschine."
+        },
+        "last_location": "Vom letzten Mal übernommen",
+        "level": "Wie voll ist es?",
+        "more": "Mehr",
+        "more_hint": "Tags, Beschreibung, Hersteller, Kauf, Garantie",
+        "more_location_hint": "Tags, Beschreibung, Typ",
+        "name_missing": "Gib zuerst einen Namen ein.",
+        "now": "Jetzt",
+        "print_labels": "{count, plural, one {Etikett drucken} other {# Etiketten drucken}}",
+        "recent": "Gerade erfasst",
+        "recent_hint": "Ort und Tags bleiben für den nächsten.",
+        "reserve": "In Reserve",
+        "restock_at": "Nachkaufen bei",
+        "restock_at_reserve": "Nachkaufen bei",
+        "save_and_next": "Speichern und nächster",
+        "target": "Soll",
+        "title_item": "Artikel erfassen",
+        "title_location": "{type} erfassen",
+        "undo_named": "{name} rückgängig machen"
+    },
     "collection": {
         "copy_invite": "Einladungslink kopieren",
         "create_invite": "Einladung erstellen",
@@ -285,7 +319,7 @@
                     "title": "Artikeldetails ändern"
                 },
                 "selectable": {
-                    "card": "Karte",
+                    "card": "Kacheln",
                     "clear": "Auswahl aufheben",
                     "items": "Artikel",
                     "labels": "Etiketten",
@@ -301,6 +335,7 @@
                     "view": "Ansicht"
                 },
                 "table": {
+                    "as_table": "Als Tabelle anzeigen",
                     "dropdown": {
                         "actions": "Aktionen",
                         "change_location": "Ort ändern",
@@ -338,7 +373,7 @@
                     "quick_actions": "Schnellaktionen und Auswahl aktivieren",
                     "rows_per_page": "Zeilen pro Seite",
                     "selected_rows": "{selected} von {total} Zeilen ausgewählt.",
-                    "table_settings": "Tabellen Einstellungen",
+                    "table_settings": "Ansicht einstellen",
                     "view_item": "Artikel anzeigen"
                 }
             }
@@ -684,8 +719,8 @@
             },
             "selector": {
                 "clear": "Entfernen",
-                "no_tags_found": "Keine Labels gefunden",
-                "select_tags": "Label auswählen"
+                "no_tags_found": "Keine Tags gefunden",
+                "select_tags": "Tags auswählen"
             }
         },
         "template": {
@@ -939,6 +974,7 @@
     "items": {
         "add": "Hinzufügen",
         "advanced": "Erweitert",
+        "all": "Alle",
         "archived": "Archiviert",
         "asc": "Aufsteigend",
         "asset_id": "Asset-ID",
@@ -946,8 +982,9 @@
         "attachment": "Anhang",
         "attachments": "Anhänge",
         "changes_persisted_immediately": "Änderungen an Anhängen werden sofort gespeichert",
-        "clear_filters": "Filter löschen",
-        "created_at": "Erstellt um",
+        "close_preview": "Vorschau schliessen",
+        "collapse_group": "Artikel in {name} ausblenden",
+        "created_at": "Erstellt am",
         "custom_fields": "Benutzerdefinierte Felder",
         "decrease_quantity": "Menge verringern",
         "delete_attachment_confirm": "Sind Sie sicher, dass Sie diesen Anhang löschen möchten?",
@@ -980,18 +1017,24 @@
                 "title": "Anhang bearbeiten"
             },
             "open_link": "Link in neuem Fenster öffnen",
+            "section_other": "Weitere Angaben",
+            "section_product": "Hersteller und Modell",
             "view_image": "Bild anzeigen"
         },
         "edit_details": "Details bearbeiten",
+        "expand_group": "Artikel in {name} einblenden",
         "field": "Bereich",
-        "field_selector": "Feldauswahl",
+        "field_selector": "Nach eigenen Feldern filtern",
         "field_value": "Feldwert",
+        "filter": "Filter",
+        "filters": "Filter",
         "first": "Erste",
         "group_by_location": "Nach Ort gruppieren",
         "include_archive": "Archivierte Artikel einschließen",
         "increase_quantity": "Menge erhöhen",
         "insured": "Versichert",
         "invalid_asset_id": "Ungültige Asset-ID",
+        "label": "Etikett",
         "last": "Letzte",
         "lifetime_warranty": "Lebenslange Garantie",
         "location": "Ort",
@@ -1001,39 +1044,41 @@
         "manufacturer": "Hersteller",
         "match_all_tags": "Alle ausgewählten Tags erforderlich",
         "model_number": "Modellnummer",
-        "more_filters": "Mehr Filter",
         "name": "Name",
         "negate_tags": "Tag-Auswahl umkehren",
         "next_page": "Nächste Seite",
         "no_attachments": "Kein Anhang gefunden",
         "no_location": "Ohne Ort",
         "no_results": "Keine Artikel gefunden",
-        "no_saved_searches": "Keine gespeicherten Suchen",
         "notes": "Anmerkungen",
         "notify_warranty_expiration": "30 Tage vor Ablauf benachrichtigen",
         "only_with_photo": "Nur Artikel mit Foto",
         "only_without_photo": "Nur Artikel ohne Foto",
+        "open": "Öffnen",
         "options": "Optionen",
-        "order_by": "Sortieren nach",
-        "order_direction": "Sortierrichtung",
         "pages": "Seite { page } von { totalPages }",
         "parent_item": "Übergeordneter Artikel",
         "photo": "Foto",
         "photos": "Fotos",
         "prev_page": "Vorherige Seite",
+        "preview_of": "Vorschau von {name}",
         "purchase_date": "Kaufdatum",
         "purchase_details": "Kaufdetails",
         "purchase_price": "Kaufpreis",
         "purchased_from": "Gekauft bei",
         "quantity": "Menge",
         "query_id": "Abfrage der Asset-ID: { id }",
+        "quick": {
+            "newest": "Neu erfasst",
+            "restock": "Nachkaufen",
+            "without_photo": "Ohne Foto"
+        },
         "receipt": "Rechnung",
         "receipts": "Rechnungen",
         "remove_field_filter": "Filter {name} entfernen",
         "reset_search": "Suche zurücksetzen",
         "results": "{ total } Ergebnisse",
         "saved_search_name": "Suche speichern als...",
-        "saved_searches": "Gespeicherte Suchen",
         "select_field": "Ein Feld auswählen",
         "select_value": "Wähle einen Wert",
         "serial_number": "Seriennummer",

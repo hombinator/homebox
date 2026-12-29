@@ -179,18 +179,18 @@ test.describe("paste image from clipboard", () => {
     await expect(page.locator("img[src^='data:image/png']").first()).toBeVisible();
 
     const itemName = `Pasted Photo Item ${Date.now()}`;
-    await page.getByLabel(/^Item Name/).fill(itemName);
-    await page.getByRole("combobox", { name: /Parent Location/ }).click();
+    await page.getByRole("dialog").getByLabel(/^Name/).fill(itemName);
+    await page.getByRole("combobox", { name: "Location", exact: true }).click();
     await page.getByPlaceholder("Search Locations").fill("Paste Test Location");
     await expect(page.getByRole("option", { name: "Paste Test Location" })).toBeVisible();
     // The option list re-renders as results settle, so drive it from the keyboard
     // rather than racing a click against a moving target.
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("combobox", { name: /Parent Location/ })).toContainText("Paste Test Location");
+    await expect(page.getByRole("combobox", { name: "Location", exact: true })).toContainText("Paste Test Location");
 
     const upload = page.waitForResponse(r => /\/attachments$/.test(r.url()) && r.request().method() === "POST");
-    await page.getByRole("button", { name: "Create", exact: true }).last().click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await upload;
 
     // ...and is attached to the item that gets created.
@@ -350,7 +350,7 @@ test.describe("barcode product images", () => {
       await lookup.getByRole("row", { name: new RegExp(recordName) }).click();
       await lookup.getByRole("button", { name: "Import selected" }).click();
       const createDialog = page.getByRole("dialog");
-      const name = createDialog.getByLabel(/ Name/);
+      const name = createDialog.getByLabel(/^Name/);
       await expect(name).toHaveValue(recordName);
 
       const parentResponse = page.waitForResponse(response => new URL(response.url()).pathname === delayedPath);
@@ -360,7 +360,7 @@ test.describe("barcode product images", () => {
       await expect(name).toHaveValue(recordName);
 
       // The cancelled subitem flow must not supply a location to this new item.
-      const location = createDialog.getByRole("combobox", { name: /Parent Location/ });
+      const location = createDialog.getByRole("combobox", { name: "Location", exact: true });
       await location.click();
       await page.getByPlaceholder("Search Locations").fill("Paste Test Location");
       await expect(page.getByRole("option", { name: "Paste Test Location" }).first()).toBeVisible();
@@ -371,7 +371,7 @@ test.describe("barcode product images", () => {
       const created = page.waitForResponse(
         response => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/entities"
       );
-      await createDialog.getByRole("button", { name: "Create", exact: true }).click();
+      await createDialog.getByRole("button", { name: "Save", exact: true }).click();
       const response = await created;
       expect(response.status()).toBe(201);
       const item = await response.json();
@@ -458,13 +458,13 @@ test.describe("barcode product images", () => {
     await createDialog.getByRole("combobox", { name: "Apply a template" }).click();
     await page.getByRole("option", { name: templateName }).click();
     await expect(createDialog.getByText(`Using template: ${templateName}`)).toBeVisible();
-    await expect(createDialog.getByLabel(/ Name/)).toHaveValue(recordName);
+    await expect(createDialog.getByLabel(/^Name/)).toHaveValue(recordName);
 
     const created = page.waitForResponse(response => {
       const url = new URL(response.url());
       return response.request().method() === "POST" && url.pathname === `/api/v1/templates/${template.id}/create-item`;
     });
-    await createDialog.getByRole("button", { name: "Create", exact: true }).click();
+    await createDialog.getByRole("button", { name: "Save", exact: true }).click();
     const response = await created;
     expect(response.status()).toBe(201);
     const item = await response.json();
@@ -521,7 +521,7 @@ test.describe("barcode product images", () => {
     await barcodeDialog.getByRole("button", { name: "Import selected" }).click();
 
     const createDialog = page.getByRole("dialog");
-    await expect(createDialog.getByLabel(/ Name/)).toHaveValue("Record without a downloaded cover");
+    await expect(createDialog.getByLabel(/^Name/)).toHaveValue("Record without a downloaded cover");
     await expect(createDialog.getByRole("combobox").filter({ hasText: "Paste Test Location" })).toBeVisible();
   });
 });
@@ -572,9 +572,9 @@ test.describe("subitem locations", () => {
       await page.goto(`/item/${fixture.itemId}`);
       await page.getByRole("button", { name: "Create Subitem" }).click();
       const dialog = page.getByRole("dialog");
-      const create = dialog.getByRole("button", { name: "Create", exact: true });
-      const createAnother = dialog.getByRole("button", { name: "Create and Add Another" });
-      const location = dialog.getByRole("combobox", { name: "Parent Location" });
+      const create = dialog.getByRole("button", { name: "Save", exact: true });
+      const createAnother = dialog.getByRole("button", { name: "Save and next" });
+      const location = dialog.getByRole("combobox", { name: "Location", exact: true });
       const parent = dialog.getByRole("combobox", { name: "Parent Item" });
       await expect(location).toContainText("Paste Test Location");
       await expect(parent).toContainText("Paste Test Item");
@@ -583,7 +583,7 @@ test.describe("subitem locations", () => {
         await page.getByRole("option", { name: template.name }).click();
         await expect(dialog.getByText(`Using template: ${template.name}`)).toBeVisible();
       }
-      await dialog.getByLabel(/ Name/).fill("Subitem with its own location");
+      await dialog.getByLabel(/^Name/).fill("Subitem with its own location");
       await expect(create).toBeEnabled();
 
       const detailPath = `/api/v1/entities/${newParent.id}`;

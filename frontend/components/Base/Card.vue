@@ -47,8 +47,9 @@
   import MdiChevronDown from "~icons/mdi/chevron-down";
   import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
-  defineProps<{
+  const props = defineProps<{
     collapsable?: boolean;
+    startCollapsed?: boolean;
     /** Render the title wrapper as a <div> because the title slot contains its own heading. */
     plainTitle?: boolean;
   }>();
@@ -59,5 +60,5 @@
     collapsed.value = !collapsed.value;
   }
 
-  const collapsed = ref(false);
+  const collapsed = ref(props.startCollapsed);
 </script>

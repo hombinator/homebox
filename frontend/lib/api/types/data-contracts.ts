@@ -1059,9 +1059,36 @@ export interface EntityCreate {
    */
   name: string;
   parentId?: string | null;
+  purchaseDate?: string | null;
+  /** @maxLength 255 */
+  purchaseFrom?: string | null;
+  purchasePrice?: number | null;
   quantity: number;
+  /**
+   * StockLevel is how full the opened unit is, in percent.
+   * @min 0
+   * @max 100
+   */
+  stockLevel?: number | null;
+  /**
+   * StockMin is the number of units left at which to restock. With "level"
+   * it counts the unopened ones.
+   * @min 0
+   */
+  stockMin?: number | null;
+  /**
+   * StockMode is "none", "count" for plain units, or "level" for units that
+   * are opened and used up one after the other.
+   */
+  stockMode?: "none" | "count" | "level" | null;
+  /**
+   * StockTarget is the number of units after restocking, 0 if unset.
+   * @min 0
+   */
+  stockTarget?: number | null;
   /** Edges */
   tagIds: string[];
+  warrantyExpires?: string | null;
 }
 
 export interface EntityEvent {
@@ -1991,8 +2018,35 @@ export interface EntityTemplateCreateItemRequest {
    */
   name: string;
   parentId: string;
+  purchaseDate?: string | null;
+  /** @maxLength 255 */
+  purchaseFrom?: string | null;
+  purchasePrice?: number | null;
   quantity: number;
+  /**
+   * StockLevel is how full the opened unit is, in percent.
+   * @min 0
+   * @max 100
+   */
+  stockLevel?: number | null;
+  /**
+   * StockMin is the number of units left at which to restock. With "level"
+   * it counts the unopened ones.
+   * @min 0
+   */
+  stockMin?: number | null;
+  /**
+   * StockMode is "none", "count" for plain units, or "level" for units that
+   * are opened and used up one after the other.
+   */
+  stockMode?: "none" | "count" | "level" | null;
+  /**
+   * StockTarget is the number of units after restocking, 0 if unset.
+   * @min 0
+   */
+  stockTarget?: number | null;
   tagIds: string[];
+  warrantyExpires?: string | null;
 }
 
 export interface ForgotPasswordRequest {

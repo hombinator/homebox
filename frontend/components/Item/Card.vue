@@ -1,5 +1,5 @@
 <template>
-  <Card class="relative overflow-hidden">
+  <Card class="relative overflow-hidden" :class="{ 'ring-2 ring-primary': preview?.active.value?.id === item.id }">
     <div v-if="tableRow" class="absolute left-1 top-1 z-10">
       <Checkbox
         class="size-6 bg-accent hover:bg-background-accent"
@@ -8,7 +8,11 @@
         @update:model-value="tableRow.toggleSelected()"
       />
     </div>
-    <NuxtLink :to="`/${item.entityType?.isLocation ? 'location' : 'item'}/${item.id}`">
+    <NuxtLink
+      :to="`/${item.entityType?.isLocation ? 'location' : 'item'}/${item.id}`"
+      :data-preview-link="item.id"
+      @click.capture="preview?.onLinkClick($event, item)"
+    >
       <div v-if="!imageUrl" class="flex justify-center bg-muted pt-3" :class="headerHeight">
         <div
           class="flex size-10 items-center justify-center rounded-full"
@@ -124,6 +128,7 @@
   import { getContrastTextColor } from "~/lib/utils";
 
   const api = useUserApi();
+  const preview = useItemPreview();
   const preferences = useViewPreferences();
 
   const imageUrl = computed(() => {

@@ -104,6 +104,7 @@ func (ctrl *V1Controller) HandleEntityTemplatesDelete() errchain.HandlerFunc {
 }
 
 type EntityTemplateCreateItemRequest struct {
+	repo.EntityCreateDetails
 	Name         string                 `json:"name"             validate:"required,min=1,max=255"`
 	Description  string                 `json:"description"      validate:"max=1000"`
 	Manufacturer string                 `json:"manufacturer"     validate:"max=255"                  extensions:"x-nullable,x-omitempty"`
@@ -183,19 +184,20 @@ func (ctrl *V1Controller) HandleEntityTemplatesCreateItem() errchain.HandlerFunc
 
 		// Create entity with all template data in a single transaction
 		return ctrl.repo.Entities.CreateFromTemplate(r.Context(), auth.GID, repo.EntityCreateFromTemplate{
-			Name:             body.Name,
-			Description:      body.Description,
-			Quantity:         quantity,
-			ParentID:         body.ParentID,
-			LocationID:       body.LocationID,
-			EntityTypeID:     body.EntityTypeID,
-			TagIDs:           body.TagIDs,
-			Insured:          template.DefaultInsured,
-			Manufacturer:     manufacturer,
-			ModelNumber:      modelNumber,
-			LifetimeWarranty: template.DefaultLifetimeWarranty,
-			WarrantyDetails:  template.DefaultWarrantyDetails,
-			Fields:           fields,
+			EntityCreateDetails: body.EntityCreateDetails,
+			Name:                body.Name,
+			Description:         body.Description,
+			Quantity:            quantity,
+			ParentID:            body.ParentID,
+			LocationID:          body.LocationID,
+			EntityTypeID:        body.EntityTypeID,
+			TagIDs:              body.TagIDs,
+			Insured:             template.DefaultInsured,
+			Manufacturer:        manufacturer,
+			ModelNumber:         modelNumber,
+			LifetimeWarranty:    template.DefaultLifetimeWarranty,
+			WarrantyDetails:     template.DefaultWarrantyDetails,
+			Fields:              fields,
 		})
 	}
 

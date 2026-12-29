@@ -49,10 +49,9 @@
   const lengthIndicator = computed(() => {
     if (typeof local.value !== "string") return "";
     const max = props.maxLength ?? -1;
-    if (max !== -1) {
-      return `${utf8Length(local.value)}/${max}`;
-    }
-    return "";
+    const length = utf8Length(local.value);
+    // Only once it gets close to the limit.
+    return max !== -1 && length > max * 0.8 ? `${length}/${max}` : "";
   });
 </script>
 

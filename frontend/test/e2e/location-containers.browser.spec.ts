@@ -64,7 +64,7 @@ test.describe("containers in a location", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("E2E Cellar")).toBeVisible();
     await dialog.getByRole("textbox").first().fill("E2E New Crate");
-    await dialog.getByRole("button", { name: "Create", exact: true }).click();
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
     // The card shows up on this page first, so wait for the new crate's own page.
     await expect(page.getByRole("heading", { name: "E2E New Crate", level: 1 })).toBeVisible();
     await expect(page).not.toHaveURL(new RegExp(cellar));
@@ -74,6 +74,6 @@ test.describe("containers in a location", () => {
     await page.goto(`/location/${cellar}`);
     await expect(page.getByRole("link", { name: /E2E New Crate/ })).toBeVisible();
     await page.keyboard.press("Shift+Digit2");
-    await expect(page.getByRole("dialog").getByText(`${oldest(true).name} Name`)).toBeVisible();
+    await expect(page.getByRole("dialog", { name: `Add ${oldest(true).name}` })).toBeVisible();
   });
 });

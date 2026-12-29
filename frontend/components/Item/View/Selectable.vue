@@ -1,9 +1,8 @@
 <script setup lang="ts">
   import type { ViewType } from "~~/composables/use-preferences";
   import type { EntitySummary } from "~~/lib/api/types/data-contracts";
-  import MdiCardTextOutline from "~icons/mdi/card-text-outline";
+  import MdiImageMultipleOutline from "~icons/mdi/image-multiple-outline";
   import MdiCog from "~icons/mdi/cog-outline";
-  import MdiTable from "~icons/mdi/table";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import MdiFormatListBulleted from "~icons/mdi/format-list-bulleted";
@@ -48,10 +47,10 @@
 
   const itemView = computed(() => props.view ?? preferences.value.itemView);
 
+  // The table is for special cases, so it is in the settings.
   const views = [
     { id: "list", icon: MdiFormatListBulleted },
-    { id: "card", icon: MdiCardTextOutline },
-    { id: "table", icon: MdiTable },
+    { id: "card", icon: MdiImageMultipleOutline },
   ] as const;
 
   const total = computed(() => props.pagination?.totalSize ?? props.items.length);
@@ -63,13 +62,12 @@
     <ItemChangeDetails />
 
     <div class="mb-3 flex flex-wrap items-center gap-2" :class="{ 'mt-4': as !== 'h1' }">
-      <BaseSectionHeader :as="as" class="pb-0" :class="$slots.filters ? 'w-full pb-2' : 'mr-auto'">
+      <BaseSectionHeader :as="as" class="mr-auto pb-0">
         <span class="flex items-baseline gap-2">
           {{ title ?? $t("components.item.view.selectable.items") }}
           <span class="text-base font-normal tracking-normal text-muted-foreground">{{ total }}</span>
         </span>
       </BaseSectionHeader>
-      <slot name="filters" />
       <div class="ml-auto flex items-center gap-2">
         <slot name="controls" :view="itemView" />
         <ButtonGroup v-if="!props.view" role="group" :aria-label="$t('components.item.view.selectable.view')">
@@ -99,6 +97,7 @@
         </Button>
       </div>
     </div>
+    <slot name="filters" />
     <slot name="notice" />
 
     <DataTable

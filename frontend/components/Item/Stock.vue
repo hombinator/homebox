@@ -24,7 +24,7 @@
         {{ $t(`items.stock.level.${level.id}`) }}
       </Button>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center justify-end gap-2">
       <span v-if="current.stockMode === 'level'" class="grow text-sm text-muted-foreground">
         {{ $t("items.stock.reserve", { count: stockReserve(current) }) }}
       </span>

@@ -4,10 +4,12 @@ import { expect } from "@playwright/test";
 type EntityType = { id: string; isLocation: boolean; createdAt: string };
 export type Entity = {
   id: string;
+  name: string;
   quantity: number;
   stockMode: string;
   stockLevel: number;
   stockMin: number;
+  stockTarget: number;
   floor?: number;
 };
 
@@ -48,6 +50,13 @@ export function useTestEntities() {
     },
     async load(id: string) {
       return (await (await page.request.get(`/api/v1/entities/${id}`, { headers })).json()) as Entity;
+    },
+    /** Items by name, including those made in the browser. They are removed as well. */
+    async find(q: string) {
+      const response = await page.request.get(`/api/v1/entities?q=${encodeURIComponent(q)}`, { headers });
+      const { items } = (await response.json()) as { items: Entity[] };
+      for (const { id } of items) if (!ids.includes(id)) ids.push(id);
+      return items;
     },
     async settings() {
       const response = await page.request.get("/api/v1/users/self/settings", { headers });

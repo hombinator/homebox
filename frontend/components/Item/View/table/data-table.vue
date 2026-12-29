@@ -198,6 +198,13 @@
         </DialogHeader>
 
         <div class="flex flex-col gap-4">
+          <Label class="flex items-center justify-between gap-2 text-sm">
+            {{ $t("components.item.view.table.as_table") }}
+            <Switch
+              :model-value="preferences.itemView === 'table'"
+              @update:model-value="preferences.itemView = $event ? 'table' : 'list'"
+            />
+          </Label>
           <div v-if="props.view === 'table'" class="flex flex-col gap-2">
             <div>{{ $t("components.item.view.table.headers") }}</div>
             <div class="flex flex-col">

@@ -84,10 +84,9 @@
   const lengthIndicator = computed(() => {
     if (typeof value.value !== "string") return "";
     const max = props.maxLength;
-    if (max !== -1) {
-      return `${utf8Length(value.value)}/${max}`;
-    }
-    return "";
+    const length = utf8Length(value.value);
+    // Only once it gets close to the limit.
+    return max !== -1 && length > max * 0.8 ? `${length}/${max}` : "";
   });
 
   const handleKeyDown = (event: KeyboardEvent) => {
