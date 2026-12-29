@@ -167,11 +167,11 @@ type (
 		// Quantity it gets along with others changing the stock at the same time,
 		// and wins over it.
 		QuantityDelta *float64    `json:"quantityDelta,omitempty" extensions:"x-nullable,x-omitempty"`
-		ImportRef     *string     `json:"-"                  extensions:"x-nullable,x-omitempty"`
-		ParentID      uuid.UUID   `json:"parentId"           extensions:"x-nullable,x-omitempty"`
-		LocationID    uuid.UUID   `json:"locationId"         extensions:"x-nullable,x-omitempty"`
-		EntityTypeID  uuid.UUID   `json:"entityTypeId"       extensions:"x-nullable,x-omitempty"`
-		TagIDs        []uuid.UUID `json:"tagIds"             extensions:"x-nullable,x-omitempty"`
+		ImportRef     *string     `json:"-"                       extensions:"x-nullable,x-omitempty"`
+		ParentID      uuid.UUID   `json:"parentId"                extensions:"x-nullable,x-omitempty"`
+		LocationID    uuid.UUID   `json:"locationId"              extensions:"x-nullable,x-omitempty"`
+		EntityTypeID  uuid.UUID   `json:"entityTypeId"            extensions:"x-nullable,x-omitempty"`
+		TagIDs        []uuid.UUID `json:"tagIds"                  extensions:"x-nullable,x-omitempty"`
 	}
 
 	EntitySummary struct {
@@ -2297,6 +2297,62 @@ func patchSyncTags(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, want []uu
 	return nil
 }
 
+// patchPlacement puts the entity under its new parent or location.
+func patchPlacement(ctx context.Context, tx *ent.Tx, q *ent.EntityUpdate, gid, id uuid.UUID, data EntityPatch) error {
+	switch {
+	case data.LocationID != uuid.Nil:
+		// Validate against the parent we'll end up with, not the one we were
+		// handed — a location-only patch doesn't carry a parent.
+		parentID := data.ParentID
+		if parentID == uuid.Nil {
+			current, err := tx.Entity.Query().
+				Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).
+				QueryParent().
+				OnlyID(ctx)
+			if err != nil && !ent.IsNotFound(err) {
+				return err
+			}
+			if err == nil {
+				parentID = current
+			}
+		}
+
+		resolvedParent, override, err := resolveLocationOverride(ctx, tx.Entity, gid, id, parentID, data.LocationID)
+		if err != nil {
+			return err
+		}
+		if resolvedParent != uuid.Nil {
+			q.SetParentID(resolvedParent)
+		}
+		if override != uuid.Nil {
+			q.SetLocationID(override)
+		} else {
+			q.ClearLocation()
+		}
+
+	case data.ParentID != uuid.Nil:
+		q.SetParentID(data.ParentID)
+
+		// Moving under a location makes any override redundant, and leaving it
+		// breaks the invariant the read paths rely on.
+		parentIsLocation, err := tx.Entity.Query().
+			Where(
+				entity.ID(data.ParentID),
+				entity.HasGroupWith(group.ID(gid)),
+				entity.HasEntityTypeWith(entitytype.IsLocation(true)),
+			).
+			Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if parentIsLocation {
+			q.ClearLocation()
+		}
+	}
+
+	return nil
+}
+
 func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data EntityPatch) error {
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.Patch",
 		trace.WithAttributes(
@@ -2378,58 +2434,9 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 	}
 	applyFloorUpdate(q, data.EntityFloorUpdate)
 
-	switch {
-	case data.LocationID != uuid.Nil:
-		// Validate against the parent we'll end up with, not the one we were
-		// handed — a location-only patch doesn't carry a parent.
-		parentID := data.ParentID
-		if parentID == uuid.Nil {
-			current, err := tx.Entity.Query().
-				Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).
-				QueryParent().
-				OnlyID(ctx)
-			if err != nil && !ent.IsNotFound(err) {
-				recordSpanError(span, err)
-				return err
-			}
-			if err == nil {
-				parentID = current
-			}
-		}
-
-		resolvedParent, override, err := resolveLocationOverride(ctx, tx.Entity, gid, id, parentID, data.LocationID)
-		if err != nil {
-			recordSpanError(span, err)
-			return err
-		}
-		if resolvedParent != uuid.Nil {
-			q.SetParentID(resolvedParent)
-		}
-		if override != uuid.Nil {
-			q.SetLocationID(override)
-		} else {
-			q.ClearLocation()
-		}
-
-	case data.ParentID != uuid.Nil:
-		q.SetParentID(data.ParentID)
-
-		// Moving under a location makes any override redundant, and leaving it
-		// breaks the invariant the read paths rely on.
-		parentIsLocation, err := tx.Entity.Query().
-			Where(
-				entity.ID(data.ParentID),
-				entity.HasGroupWith(group.ID(gid)),
-				entity.HasEntityTypeWith(entitytype.IsLocation(true)),
-			).
-			Exist(ctx)
-		if err != nil {
-			recordSpanError(span, err)
-			return err
-		}
-		if parentIsLocation {
-			q.ClearLocation()
-		}
+	if err := patchPlacement(ctx, tx, q, gid, id, data); err != nil {
+		recordSpanError(span, err)
+		return err
 	}
 
 	if data.EntityTypeID != uuid.Nil {

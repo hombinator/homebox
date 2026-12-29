@@ -10,7 +10,7 @@ import (
 // doesn't have to be. Without any of it an entity is created as before.
 type EntityCreateDetails struct {
 	EntityStockUpdate
-	PurchaseFrom    string     `json:"purchaseFrom,omitempty"    validate:"max=255"         extensions:"x-nullable,x-omitempty"`
+	PurchaseFrom    string     `json:"purchaseFrom,omitempty"    validate:"max=255"                  extensions:"x-nullable,x-omitempty"`
 	PurchasePrice   float64    `json:"purchasePrice,omitempty"   extensions:"x-nullable,x-omitempty"`
 	PurchaseDate    types.Date `json:"purchaseDate,omitempty"    extensions:"x-nullable,x-omitempty"`
 	WarrantyExpires types.Date `json:"warrantyExpires,omitempty" extensions:"x-nullable,x-omitempty"`

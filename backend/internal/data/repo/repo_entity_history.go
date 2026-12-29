@@ -48,13 +48,13 @@ type (
 	EntityEvent struct {
 		ID         uuid.UUID `json:"id"`
 		HappenedAt time.Time `json:"happenedAt"`
-		Kind       string    `json:"kind" enums:"created,deleted,stock,moved,updated,imported,wiped"`
+		Kind       string    `json:"kind"       enums:"created,deleted,stock,moved,updated,imported,wiped"`
 
 		// The names are the ones from back then.
 		EntityID   *uuid.UUID `json:"entityId,omitempty" extensions:"x-nullable,x-omitempty"`
 		EntityName string     `json:"entityName"`
 		IsLocation bool       `json:"isLocation"`
-		PlaceID    *uuid.UUID `json:"placeId,omitempty" extensions:"x-nullable,x-omitempty"`
+		PlaceID    *uuid.UUID `json:"placeId,omitempty"  extensions:"x-nullable,x-omitempty"`
 		PlaceName  string     `json:"placeName"`
 		UserID     uuid.UUID  `json:"userId"`
 		UserName   string     `json:"userName"`
@@ -66,11 +66,11 @@ type (
 		// EntityExists is false once the entity was deleted.
 		EntityExists bool `json:"entityExists"`
 		// StockMode is how the stock of the entity is tracked now.
-		StockMode string     `json:"stockMode" enums:"none,count,level"`
+		StockMode string     `json:"stockMode"          enums:"none,count,level"`
 		CanUndo   bool       `json:"canUndo"`
 		UndoneAt  *time.Time `json:"undoneAt,omitempty" extensions:"x-nullable,x-omitempty"`
 		UndoneBy  string     `json:"undoneBy"`
-		UndoOf    *uuid.UUID `json:"undoOf,omitempty" extensions:"x-nullable,x-omitempty"`
+		UndoOf    *uuid.UUID `json:"undoOf,omitempty"   extensions:"x-nullable,x-omitempty"`
 	}
 )
 

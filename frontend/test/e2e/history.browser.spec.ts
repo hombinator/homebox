@@ -77,13 +77,15 @@ test.describe("history", () => {
 
   test("refuses to undo what was changed again since", async ({ page }) => {
     const id = await entities.create(name, false, cellar, { stockMin: 2 });
+    // Somebody else is faster than the click, and the page doesn't know yet.
+    await page.route("**/api/v1/history/*/undo", async route => {
+      await page.request.patch(`/api/v1/entities/${id}`, { headers, data: { id, stockMin: 5 } });
+      await route.continue();
+    });
+
     await page.goto(`/item/${id}/history`);
     const undo = page.getByRole("button", { name: `Undo: ${name}` });
     await expect(undo).toHaveCount(1);
-
-    // The page doesn't hear about it in time.
-    await page.route("**/api/v1/history?*", route => route.abort());
-    await page.request.patch(`/api/v1/entities/${id}`, { headers, data: { id, stockMin: 5 } });
     await undo.click();
     await expect(page.getByText("This can't be undone, as it was changed again since")).toBeVisible();
     expect((await entities.load(id)).stockMin).toBe(5);
